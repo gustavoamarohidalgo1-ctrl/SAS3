@@ -1,0 +1,21 @@
+{
+  "contractVersion": "2026-07-27",
+  "events": {
+    "api_client.created.v1": { "aggregate": "api_client", "requiredPayload": ["keyPrefix", "scopes", "expiresAt"], "optionalPayload": [] },
+    "api_client.revoked.v1": { "aggregate": "api_client", "requiredPayload": [], "optionalPayload": [] },
+    "api_client.rotated.v1": { "aggregate": "api_client", "requiredPayload": ["keyPrefix"], "optionalPayload": [] },
+    "bank-movement.ignored.v1": { "aggregate": "bank_movement", "requiredPayload": ["provider", "externalId"], "optionalPayload": [] },
+    "bank-movement.reconciled.v1": { "aggregate": "bank_movement", "requiredPayload": ["invoiceId", "paymentId", "amount", "currency"], "optionalPayload": [] },
+    "bank-sync.completed.v1": { "aggregate": "bank_sync", "requiredPayload": ["provider", "movements"], "optionalPayload": [] },
+    "bank-sync.queued.v1": { "aggregate": "bank_sync", "requiredPayload": ["provider", "dateFrom", "dateTo"], "optionalPayload": [] },
+    "credit-evaluation.recorded.v1": { "aggregate": "client", "requiredPayload": ["evaluationId", "requestedAmount", "availableCredit", "currency", "decision"], "optionalPayload": [] },
+    "invoice.created.v1": { "aggregate": "invoice", "requiredPayload": ["number", "amount", "currency"], "optionalPayload": ["sourceKind", "sourceProvider", "stagedDocumentId"] },
+    "invoices.imported.v1": { "aggregate": "invoice_import", "requiredPayload": ["count", "invoiceIds", "currency"], "optionalPayload": [] },
+    "message.queued.v1": { "aggregate": "message", "requiredPayload": ["clientId", "invoiceId", "template"], "optionalPayload": [] },
+    "payment-promise.registered.v1": { "aggregate": "invoice", "requiredPayload": ["promiseId", "promisedFor", "promisedAmount", "currency"], "optionalPayload": [] },
+    "payment.registered.v1": { "aggregate": "invoice", "requiredPayload": ["paymentId", "amount", "currency", "method"], "optionalPayload": [] },
+    "tax-document.rejected.v1": { "aggregate": "tax_document", "requiredPayload": ["provider", "externalId"], "optionalPayload": [] },
+    "tax-sync.completed.v1": { "aggregate": "tax_sync", "requiredPayload": ["provider", "documents"], "optionalPayload": [] },
+    "tax-sync.queued.v1": { "aggregate": "tax_sync", "requiredPayload": ["provider", "dateFrom", "dateTo"], "optionalPayload": [] }
+  }
+}

@@ -1,0 +1,78 @@
+name: Regional tenant isolation assessment
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assess:
+    if: vars.TENANT_ISOLATION_ASSESSMENT_ENABLED == 'true'
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - region_key: south-america-west
+            runner_label: isolation-south-america-west
+          - region_key: north-america
+            runner_label: isolation-north-america
+    runs-on:
+      - self-hosted
+      - cobraclaro-isolation
+      - ${{ matrix.runner_label }}
+    environment: production-isolation-${{ matrix.region_key }}
+    concurrency:
+      group: tenant-isolation-${{ matrix.region_key }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Seed tenant isolation canaries
+        run: npm run seed:isolation-canaries
+        env:
+          ISOLATION_TARGET_DATABASE_URL: >-
+            ${{ secrets.ISOLATION_TARGET_DATABASE_URL }}
+          ISOLATION_TENANT_A_ORGANIZATION_ID: >-
+            ${{ secrets.ISOLATION_TENANT_A_ORGANIZATION_ID }}
+          ISOLATION_TENANT_B_ORGANIZATION_ID: >-
+            ${{ secrets.ISOLATION_TENANT_B_ORGANIZATION_ID }}
+      - name: Exercise and attest bidirectional tenant isolation
+        run: npm exec -- tsx scripts/run-regional-tenant-isolation.ts
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          READ_API_BASE_URL: ${{ secrets.READ_API_BASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          ISOLATION_API_KEY: ${{ secrets.ISOLATION_API_KEY }}
+          ISOLATION_TENANT_A_ORGANIZATION_ID: >-
+            ${{ secrets.ISOLATION_TENANT_A_ORGANIZATION_ID }}
+          ISOLATION_TENANT_A_JWT: ${{ secrets.ISOLATION_TENANT_A_JWT }}
+          ISOLATION_TENANT_B_ORGANIZATION_ID: >-
+            ${{ secrets.ISOLATION_TENANT_B_ORGANIZATION_ID }}
+          ISOLATION_TENANT_B_JWT: ${{ secrets.ISOLATION_TENANT_B_JWT }}
+          ISOLATION_WRITE_PROBES_JSON: >-
+            ${{ secrets.ISOLATION_WRITE_PROBES_JSON }}
+          ISOLATION_RPC_PROBES_JSON: >-
+            ${{ secrets.ISOLATION_RPC_PROBES_JSON }}
+          ISOLATION_TARGET_DATABASE_URL: >-
+            ${{ secrets.ISOLATION_TARGET_DATABASE_URL }}
+          ISOLATION_EVIDENCE_DATABASE_URL: >-
+            ${{ secrets.ISOLATION_EVIDENCE_DATABASE_URL }}
+          PRIVILEGED_BYPASS_REVIEW_DIGEST: >-
+            ${{ vars.PRIVILEGED_BYPASS_REVIEW_DIGEST }}
+          ISOLATION_SOURCE: regional-production-v1
+          ISOLATION_ENVIRONMENT: production
+          ISOLATION_ALLOW_PRODUCTION: "true"
+          DEPLOYMENT_REGION: ${{ matrix.region_key }}
+          ISOLATION_ASSESSMENT_ID: >-
+            release-${{ github.sha }}-run-${{ github.run_id }}
+          ISOLATION_EVIDENCE_URL: >-
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ISOLATION_REQUEST_TIMEOUT_MS: "5000"

@@ -1,0 +1,35 @@
+name: Pilot activation health check
+
+on:
+  schedule:
+    # Miércoles 07:13 UTC: evita minutos 0/30 y los crons existentes
+    # (sondas SLO cada 15 min, production-readiness cada 15 min, assessment
+    # de aislamiento lunes 04:23, architecture gates lunes 06:17, e2e
+    # conectado 07:23 lunes-viernes, restore drill día 2 05:41).
+    - cron: "13 7 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: vars.PILOT_ACTIVATION_CHECK_ENABLED == 'true'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    environment: production-pilot
+    concurrency:
+      group: pilot-activation
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Check pilot activation events
+        run: npm exec -- tsx scripts/check-pilot-activation.ts
+        env:
+          PILOT_DATABASE_URL: ${{ secrets.PILOT_DATABASE_URL }}
+          PILOT_ORGANIZATION_ID: ${{ secrets.PILOT_ORGANIZATION_ID }}

@@ -1,0 +1,29 @@
+{
+  "allowedLayerDependencies": {
+    "app": ["config", "domain"],
+    "application": ["data", "domain", "modules", "services", "shared"],
+    "config": ["domain"],
+    "data": ["domain"],
+    "domain": [],
+    "features": ["app", "application", "config", "domain", "modules", "shared"],
+    "infrastructure": ["application", "config", "domain"],
+    "modules": ["domain", "shared"],
+    "services": ["domain", "modules", "shared"],
+    "shared": ["domain"]
+  },
+  "featureCompositionRoots": ["workspace"],
+  "requiredDomainModules": [
+    "organizations",
+    "clients",
+    "credit",
+    "invoicing",
+    "collections",
+    "payments",
+    "reconciliation",
+    "messaging",
+    "subscriptions"
+  ],
+  "allowedFeatureDependencies": {
+    "dashboard": ["invoicing"]
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "descripcion": "Fixture de equivalencia semántica entre el motor de dominio local (src/domain/portfolio.ts) y los RPCs de PostgreSQL (public.portfolio_summary y public.client_risk_summary). Los agregados esperados son literales calculados a mano: son la fuente de verdad, no se derivan del código. Consumidores: src/domain/portfolio-equivalence.test.ts (reloj fijado a referencia.today) y supabase/tests/portfolio_summary_equivalence.sql (copia embebida con fechas relativas a CURRENT_DATE; mantener ambos sincronizados con este archivo).",
+  "convenciones": {
+    "dinero": "Todos los importes están en unidades menores (céntimos, enteros). PEN tiene 2 decimales: 680000 = S/ 6,800.00. La base de datos y el motor de dominio trabajan en unidades mayores; cada test convierte.",
+    "fechas": "ISO 8601 (AAAA-MM-DD). pagadoEn incluye hora 12:00:00Z para que la fecha local y la UTC coincidan.",
+    "estadosFactura": "Abiertas = pending | promised. Vencida = abierta con vence anterior a today (vencer el mismo día NO cuenta como vencida). paid y cancelled se excluyen de cartera y vencidos."
+  },
+  "referencia": {
+    "today": "2026-07-15",
+    "timezone": "America/Lima",
+    "currency": "PEN"
+  },
+  "organizacion": {
+    "id": "org-equivalencia",
+    "nombre": "Organización Equivalencia",
+    "pais": "PE",
+    "taxId": "20444444444",
+    "moneda": "PEN",
+    "timezone": "America/Lima"
+  },
+  "clientes": [
+    {
+      "id": "cli-1",
+      "nombre": "Alimentos del Sur",
+      "taxId": "20111111111",
+      "limiteCreditoMinor": 500000,
+      "moneda": "PEN",
+      "nota": "Vencida 36 días (>30): crítico aunque use el 60% de la línea."
+    },
+    {
+      "id": "cli-2",
+      "nombre": "Bodega Luna",
+      "taxId": "20222222222",
+      "limiteCreditoMinor": 400000,
+      "moneda": "PEN",
+      "nota": "Vencida 5 días: vigilancia por atraso; tiene promesa activa."
+    },
+    {
+      "id": "cli-3",
+      "nombre": "Distribuidora Andina",
+      "taxId": "20333333333",
+      "limiteCreditoMinor": 200000,
+      "moneda": "PEN",
+      "nota": "Factura parcialmente pagada, vencida 10 días: vigilancia."
+    },
+    {
+      "id": "cli-4",
+      "nombre": "Panadería Sol",
+      "taxId": "20444444441",
+      "limiteCreditoMinor": 100000,
+      "moneda": "PEN",
+      "nota": "Al día y con el 50% de la línea: saludable."
+    },
+    {
+      "id": "cli-5",
+      "nombre": "Mercado Central",
+      "taxId": "20555555555",
+      "limiteCreditoMinor": 100000,
+      "moneda": "PEN",
+      "nota": "Sin atraso pero con el 85% de la línea (>=80%): vigilancia por uso."
+    }
+  ],
+  "facturas": [
+    { "id": "fac-1", "numero": "F001-1", "clienteId": "cli-1", "emitida": "2026-05-10", "vence": "2026-06-09", "montoOriginalMinor": 300000, "saldoMinor": 300000, "moneda": "PEN", "estado": "pending", "nota": "Vencida 36 días respecto a today." },
+    { "id": "fac-2", "numero": "F001-2", "clienteId": "cli-1", "emitida": "2026-04-01", "vence": "2026-05-01", "montoOriginalMinor": 200000, "saldoMinor": 0, "moneda": "PEN", "estado": "paid", "nota": "Pagada con pag-1 a los 19 días de emitida." },
+    { "id": "fac-3", "numero": "F001-3", "clienteId": "cli-2", "emitida": "2026-06-01", "vence": "2026-07-10", "montoOriginalMinor": 150000, "saldoMinor": 150000, "moneda": "PEN", "estado": "promised", "nota": "Vencida 5 días; cubierta por la promesa pro-1." },
+    { "id": "fac-4", "numero": "F001-4", "clienteId": "cli-3", "emitida": "2026-06-15", "vence": "2026-07-05", "montoOriginalMinor": 120000, "saldoMinor": 45000, "moneda": "PEN", "estado": "pending", "nota": "Parcialmente pagada (pag-2); vencida 10 días." },
+    { "id": "fac-5", "numero": "F001-5", "clienteId": "cli-4", "emitida": "2026-07-01", "vence": "2026-07-30", "montoOriginalMinor": 50000, "saldoMinor": 50000, "moneda": "PEN", "estado": "pending", "nota": "Vigente: no vencida." },
+    { "id": "fac-6", "numero": "F001-6", "clienteId": "cli-5", "emitida": "2026-07-05", "vence": "2026-08-04", "montoOriginalMinor": 85000, "saldoMinor": 85000, "moneda": "PEN", "estado": "pending", "nota": "Vigente; consume el 85% de la línea de cli-5." },
+    { "id": "fac-7", "numero": "F001-7", "clienteId": "cli-5", "emitida": "2026-05-02", "vence": "2026-06-01", "montoOriginalMinor": 60000, "saldoMinor": 0, "moneda": "PEN", "estado": "paid", "nota": "Dos pagos; cuenta el último (pag-4, 26 días)." },
+    { "id": "fac-8", "numero": "F001-8", "clienteId": "cli-5", "emitida": "2026-06-10", "vence": "2026-07-10", "montoOriginalMinor": 40000, "saldoMinor": 40000, "moneda": "PEN", "estado": "cancelled", "nota": "Anulada: no entra en cartera, vencidos ni riesgo." },
+    { "id": "fac-9", "numero": "F001-9", "clienteId": "cli-5", "emitida": "2026-06-05", "vence": "2026-07-05", "montoOriginalMinor": 70000, "saldoMinor": 0, "moneda": "PEN", "estado": "paid", "nota": "Pagada con pag-5 a los 39 días de emitida." },
+    { "id": "fac-10", "numero": "F001-10", "clienteId": "cli-1", "emitida": "2026-06-01", "vence": "2026-07-01", "montoOriginalMinor": 90000, "saldoMinor": 0, "moneda": "PEN", "estado": "paid", "nota": "Pagada con pag-6 a los 24 días de emitida." }
+  ],
+  "pagos": [
+    { "id": "pag-1", "facturaId": "fac-2", "montoMinor": 200000, "moneda": "PEN", "pagadoEn": "2026-04-20T12:00:00Z", "metodo": "transfer" },
+    { "id": "pag-2", "facturaId": "fac-4", "montoMinor": 75000, "moneda": "PEN", "pagadoEn": "2026-07-01T12:00:00Z", "metodo": "yape", "nota": "Pago parcial sobre factura aún abierta." },
+    { "id": "pag-3", "facturaId": "fac-7", "montoMinor": 30000, "moneda": "PEN", "pagadoEn": "2026-05-20T12:00:00Z", "metodo": "transfer" },
+    { "id": "pag-4", "facturaId": "fac-7", "montoMinor": 30000, "moneda": "PEN", "pagadoEn": "2026-05-28T12:00:00Z", "metodo": "plin" },
+    { "id": "pag-5", "facturaId": "fac-9", "montoMinor": 70000, "moneda": "PEN", "pagadoEn": "2026-07-14T12:00:00Z", "metodo": "cash" },
+    { "id": "pag-6", "facturaId": "fac-10", "montoMinor": 90000, "moneda": "PEN", "pagadoEn": "2026-06-25T12:00:00Z", "metodo": "transfer" }
+  ],
+  "promesas": [
+    { "id": "pro-1", "facturaId": "fac-3", "prometidoPara": "2026-07-20", "montoMinor": 150000, "moneda": "PEN", "estado": "active", "nota": "Única promesa activa; equivalente a kept IS NULL en SQL." }
+  ],
+  "agregadosEsperados": {
+    "portfolioSummary": {
+      "currency": "PEN",
+      "openInvoiceCount": 5,
+      "portfolioMinor": 630000,
+      "overdueInvoiceCount": 3,
+      "overdueAmountMinor": 495000,
+      "recoveredMinor": 495000,
+      "recoveredThisMonthMinor": 145000,
+      "activePromiseCount": 1,
+      "activePromiseAmountMinor": 150000,
+      "averageCollectionDays": 27,
+      "derivacion": "Abiertas: fac-1, fac-3, fac-4, fac-5, fac-6 = 300000+150000+45000+50000+85000 = 630000. Vencidas (vence < 2026-07-15): fac-1, fac-3, fac-4 = 495000. Recuperado total: 200000+75000+30000+30000+70000+90000 = 495000; del mes de today (julio 2026): pag-2 (75000) + pag-5 (70000) = 145000. Días promedio de cobro sobre facturas pagadas con pago registrado: (19+26+39+24)/4 = 27 exacto."
+    },
+    "clientRiskSummary": {
+      "totalClients": 5,
+      "healthyClients": 1,
+      "watchClients": 3,
+      "criticalClients": 1,
+      "derivacion": "cli-1 crítico (atraso 36 > 30). cli-2 vigilancia (atraso 5). cli-3 vigilancia (atraso 10). cli-4 saludable (sin atraso, 50% < 80%). cli-5 vigilancia (85% >= 80% de la línea, sin atraso)."
+    },
+    "riesgoPorCliente": {
+      "cli-1": "critical",
+      "cli-2": "watch",
+      "cli-3": "watch",
+      "cli-4": "healthy",
+      "cli-5": "watch"
+    }
+  },
+  "divergenciasConocidas": [
+    "averageCollectionDays: el motor local (collectionMetrics) promedia sobre TODAS las facturas pagadas y las que no tienen pago aportan 0 al numerador y 1 al denominador; el RPC promedia solo sobre facturas pagadas CON pago (inner join). Este fixture no incluye facturas pagadas sin pago, así que ambos lados coinciden; si alguna vez se añade una, los lados divergen y hay que decidir la semántica autoritativa (la documentación no la define).",
+    "Umbral de vigilancia por uso de línea: el motor local compara used >= creditLimit * 0.8 en coma flotante; el RPC compara outstanding*10 >= credit_limit*8 en numeric exacto. En el punto exacto del 80% pueden diferir por redondeo binario; el fixture evita usar exactamente el 80%.",
+    "Promesas activas: el store local cuenta promesas con estado 'active' sin mirar la factura; la migración 202607280004 cuenta kept IS NULL sin mirar la factura, pero schema.sql y la migración 202607280001 además exigen factura abierta. La promesa del fixture está sobre una factura abierta, así que todas las versiones coinciden.",
+    "recoveredThisMonth: la ventana 'mes en curso' depende de la fecha de ejecución; el test local la fija con el reloj (145000) y el test SQL la recalcula sobre los pagos literales del fixture porque CURRENT_DATE no es fijable en el RPC.",
+    "El RPC devuelve además campos sin equivalente local (promiseKeptRate, collectionEffectiveness, baselineCollectionDays, attributableRecovered según la migración 202607280004): el test SQL no los verifica."
+  ]
+}

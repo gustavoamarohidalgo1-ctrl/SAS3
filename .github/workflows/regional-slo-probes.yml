@@ -1,0 +1,63 @@
+name: Regional production SLO probes
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    if: vars.REGIONAL_PROBES_ENABLED == 'true'
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - country: PE
+            runner_label: probe-pe
+            deployment_region: south-america-west
+          - country: CO
+            runner_label: probe-co
+            deployment_region: south-america-west
+          - country: EC
+            runner_label: probe-ec
+            deployment_region: south-america-west
+          - country: CL
+            runner_label: probe-cl
+            deployment_region: south-america-west
+          - country: MX
+            runner_label: probe-mx
+            deployment_region: north-america
+    runs-on:
+      - self-hosted
+      - cobraclaro-probe
+      - ${{ matrix.runner_label }}
+    environment: production-probe-${{ matrix.country }}
+    concurrency:
+      group: regional-slo-${{ matrix.country }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Collect and ingest eight regional SLI series
+        run: npm exec -- tsx scripts/run-regional-slo-probe.ts
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          SLO_INGEST_URL: ${{ secrets.SLO_INGEST_URL }}
+          SLO_PROBE_JWT: ${{ secrets.SLO_PROBE_JWT }}
+          SLO_PROBE_API_KEY: ${{ secrets.SLO_PROBE_API_KEY }}
+          SLO_INGEST_SHARED_SECRET: ${{ secrets.SLO_INGEST_SHARED_SECRET }}
+          SLO_PROBE_SOURCE: regional-production-v1
+          SLO_PROBE_COUNTRY: ${{ matrix.country }}
+          DEPLOYMENT_REGION: ${{ matrix.deployment_region }}
+          SLO_REQUESTS_PER_SERIES: "20"
+          SLO_REQUEST_TIMEOUT_MS: "5000"
+          SLO_EVIDENCE_URL: >-
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

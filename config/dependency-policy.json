@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "allowedRuntimeLicenses": [
+    "0BSD",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MIT"
+  ],
+  "requiredHashAlgorithm": "SHA-512",
+  "maximumRuntimeComponents": 100
+}

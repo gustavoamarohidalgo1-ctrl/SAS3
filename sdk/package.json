@@ -1,0 +1,23 @@
+{
+  "name": "@cobraclaro/client-sdk",
+  "version": "0.6.0",
+  "description": "Cliente neutral para las APIs oficiales de CobraClaro.",
+  "type": "module",
+  "module": "./cobraclaro-client.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./cobraclaro-client.js"
+    },
+    "./conformance": {
+      "types": "./conformance.d.ts",
+      "import": "./cobraclaro-conformance.js"
+    }
+  },
+  "sideEffects": false,
+  "dependencies": {},
+  "engines": {
+    "node": ">=20"
+  }
+}

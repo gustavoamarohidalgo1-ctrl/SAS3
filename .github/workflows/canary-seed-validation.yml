@@ -1,0 +1,90 @@
+name: Canary seed validation
+
+on:
+  schedule:
+    - cron: "17 6 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canary-seed-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ISOLATION_TARGET_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      # Fixed v4 CI fixtures; keep in sync with the INSERTs below.
+      ISOLATION_TENANT_A_ORGANIZATION_ID: 11111111-1111-4111-8111-111111111111
+      ISOLATION_TENANT_B_ORGANIZATION_ID: 22222222-2222-4222-8222-222222222222
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: psql "$ISOLATION_TARGET_DATABASE_URL" -f supabase/tests/bootstrap.sql
+      - run: psql "$ISOLATION_TARGET_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+      - name: Create canary organizations (PE and CL) with owner profiles
+        run: |
+          psql "$ISOLATION_TARGET_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          insert into auth.users (id) values
+            ('33333333-3333-4333-8333-333333333333'),
+            ('44444444-4444-4444-8444-444444444444');
+
+          insert into public.organizations (id, name, country_code, tax_id, currency, timezone)
+          values
+            ('11111111-1111-4111-8111-111111111111', 'Canary A (CI seed validation)', 'PE', '20900000001', 'PEN', 'America/Lima'),
+            ('22222222-2222-4222-8222-222222222222', 'Canary B (CI seed validation)', 'CL', '76900000-1', 'CLP', 'America/Santiago');
+
+          insert into public.profiles (id, organization_id, full_name, role) values
+            ('33333333-3333-4333-8333-333333333333', '11111111-1111-4111-8111-111111111111', 'Canary Admin A', 'owner'),
+            ('44444444-4444-4444-8444-444444444444', '22222222-2222-4222-8222-222222222222', 'Canary Admin B', 'owner');
+          SQL
+      - name: Seed isolation canaries (first run)
+        run: |
+          npm run seed:isolation-canaries | tee first-run.log
+          node -e '
+            const fs = require("fs");
+            const summary = JSON.parse(fs.readFileSync("first-run.log", "utf8").trim().split("\n").pop());
+            console.log("first run:", JSON.stringify(summary));
+            if (summary.failures.length > 0) {
+              console.error("canary seeding failures:", JSON.stringify(summary.failures, null, 2));
+              process.exit(1);
+            }
+          '
+      - name: Re-seed isolation canaries (idempotency check)
+        run: |
+          npm run seed:isolation-canaries | tee second-run.log
+          node -e '
+            const fs = require("fs");
+            const summary = JSON.parse(fs.readFileSync("second-run.log", "utf8").trim().split("\n").pop());
+            console.log("second run:", JSON.stringify(summary));
+            if (summary.failures.length > 0) {
+              console.error("canary seeding failures:", JSON.stringify(summary.failures, null, 2));
+              process.exit(1);
+            }
+            if (summary.seeded !== 0) {
+              console.error(`seeder is not idempotent: second run inserted ${summary.seeded} rows`);
+              process.exit(1);
+            }
+          '

@@ -1,0 +1,28 @@
+name: Production reliability readiness
+
+on:
+  schedule:
+    - cron: "12,27,42,57 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-reliability-readiness
+  cancel-in-progress: true
+
+jobs:
+  evaluate:
+    if: vars.PRODUCTION_READINESS_MONITOR_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production-control-plane
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Evaluate all production reliability evidence
+        run: bash scripts/check-production-readiness.sh
+        env:
+          DATABASE_URL: ${{ secrets.CONTROL_PLANE_DATABASE_URL }}

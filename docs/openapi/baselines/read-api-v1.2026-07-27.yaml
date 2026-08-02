@@ -1,0 +1,328 @@
+openapi: 3.1.0
+info:
+  title: CobraClaro Read API
+  version: 1.0.0
+  description: |
+    API de lectura multiempresa. Todos los importes incluyen moneda explícita
+    y cada solicitud se resuelve desde un JWT o una API key; nunca desde un
+    parámetro de organización.
+servers:
+  - url: https://{project}.supabase.co/functions/v1/read-api-v1
+    variables:
+      project:
+        default: project-ref
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+paths:
+  /portfolio:
+    get:
+      operationId: getPortfolioSummary
+      summary: Obtiene el resumen financiero completo.
+      responses:
+        "200":
+          $ref: "#/components/responses/PortfolioResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/RateLimitedResponse"
+  /client-risks:
+    get:
+      operationId: getClientRiskSummary
+      summary: Obtiene conteos globales de riesgo de clientes.
+      responses:
+        "200":
+          $ref: "#/components/responses/ClientRiskResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/RateLimitedResponse"
+  /invoices:
+    get:
+      operationId: searchInvoices
+      summary: Busca y pagina facturas mediante cursor opaco.
+      parameters:
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Cursor"
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, pending, promised, paid, overdue]
+            default: all
+      responses:
+        "200":
+          $ref: "#/components/responses/InvoicePageResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/RateLimitedResponse"
+  /clients:
+    get:
+      operationId: searchClients
+      summary: Busca clientes con métricas financieras autoritativas.
+      parameters:
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          $ref: "#/components/responses/ClientPageResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/RateLimitedResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: CobraClaro API key
+      description: Clave con formato `cc_live_<prefix>_<secret>`.
+  parameters:
+    Search:
+      name: search
+      in: query
+      description: Texto de búsqueda, máximo 200 caracteres.
+      schema:
+        type: string
+        maxLength: 200
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+    Cursor:
+      name: cursor
+      in: query
+      description: Token opaco devuelto por la página anterior.
+      schema:
+        type: string
+        maxLength: 1000
+  headers:
+    ApiVersion:
+      description: Revisión compatible del contrato v1.
+      schema:
+        type: string
+        example: "2026-07-27"
+    RequestId:
+      description: Correlación de la solicitud.
+      schema:
+        type: string
+    RateLimit:
+      description: Cuota máxima por minuto para la API key.
+      schema:
+        type: integer
+    RateLimitRemaining:
+      description: Solicitudes restantes en el minuto actual.
+      schema:
+        type: integer
+    RateLimitReset:
+      description: Instante de reinicio expresado como Unix time.
+      schema:
+        type: integer
+  schemas:
+    Envelope:
+      type: object
+      required: [apiVersion, requestId, data]
+      properties:
+        apiVersion:
+          type: string
+        requestId:
+          type: string
+        data: {}
+    MoneySummary:
+      type: object
+      required:
+        - currency
+        - openInvoiceCount
+        - portfolio
+        - overdueInvoiceCount
+        - overdueAmount
+      properties:
+        currency:
+          type: string
+          enum: [PEN, COP, USD, CLP, MXN]
+        openInvoiceCount:
+          type: integer
+        portfolio:
+          type: number
+        overdueInvoiceCount:
+          type: integer
+        overdueAmount:
+          type: number
+        recovered:
+          type: number
+        activePromiseCount:
+          type: integer
+        activePromiseAmount:
+          type: number
+        averageCollectionDays:
+          type: integer
+        computedAt:
+          type: string
+          format: date-time
+    ClientRiskSummary:
+      type: object
+      required:
+        - totalClients
+        - healthyClients
+        - watchClients
+        - criticalClients
+      properties:
+        totalClients:
+          type: integer
+        healthyClients:
+          type: integer
+        watchClients:
+          type: integer
+        criticalClients:
+          type: integer
+        computedAt:
+          type: string
+          format: date-time
+    Page:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items: {}
+        hasMore:
+          type: boolean
+        nextCursor:
+          type: [string, "null"]
+          description: Cursor opaco; no debe interpretarse ni persistirse.
+    Error:
+      type: object
+      required: [apiVersion, requestId, error]
+      properties:
+        apiVersion:
+          type: string
+        requestId:
+          type: string
+        error:
+          type: string
+  responses:
+    PortfolioResponse:
+      description: Resumen financiero.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit"
+        X-RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimitRemaining"
+        X-RateLimit-Reset:
+          $ref: "#/components/headers/RateLimitReset"
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Envelope"
+              - type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/MoneySummary"
+    ClientRiskResponse:
+      description: Resumen de riesgo.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit"
+        X-RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimitRemaining"
+        X-RateLimit-Reset:
+          $ref: "#/components/headers/RateLimitReset"
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Envelope"
+              - type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ClientRiskSummary"
+    InvoicePageResponse:
+      description: Página de facturas.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit"
+        X-RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimitRemaining"
+        X-RateLimit-Reset:
+          $ref: "#/components/headers/RateLimitReset"
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Envelope"
+              - type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Page"
+    ClientPageResponse:
+      description: Página de clientes.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit"
+        X-RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimitRemaining"
+        X-RateLimit-Reset:
+          $ref: "#/components/headers/RateLimitReset"
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Envelope"
+              - type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Page"
+    ErrorResponse:
+      description: Solicitud rechazada.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RateLimitedResponse:
+      description: La API key agotó su cuota del minuto.
+      headers:
+        X-RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit"
+        X-RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimitRemaining"
+        X-RateLimit-Reset:
+          $ref: "#/components/headers/RateLimitReset"
+        Retry-After:
+          description: Segundos mínimos antes de volver a intentar.
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

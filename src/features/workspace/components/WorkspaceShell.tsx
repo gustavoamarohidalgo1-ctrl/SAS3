@@ -1,0 +1,343 @@
+import { useState } from "react";
+import {
+  ArrowUpRight,
+  BarChart3,
+  CheckCircle2,
+  ChevronDown,
+  LogOut,
+  Menu,
+  MoreHorizontal,
+  Plus,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from "lucide-react";
+import {
+  navigationGroupsFor,
+  enabledNavigation,
+  type NavigationItem,
+} from "../../../app/navigation";
+import type { ViewName } from "../../../app/view";
+
+export function Sidebar({
+  view,
+  setView,
+  open,
+  close,
+  planName,
+  organizationName,
+  userName,
+  userRole,
+  navigationItems = enabledNavigation,
+}: {
+  view: ViewName;
+  setView: (view: ViewName) => void;
+  open: boolean;
+  close: () => void;
+  planName: string;
+  organizationName: string;
+  userName: string;
+  userRole: string;
+  navigationItems?: NavigationItem[];
+}) {
+  const sidebarNavigationGroups = navigationGroupsFor(navigationItems);
+  return (
+    <>
+      {open && <button className="mobile-overlay" onClick={close} />}
+      <aside className={`sidebar ${open ? "is-open" : ""}`}>
+        <div className="brand">
+          <div className="brand-mark">
+            <span />
+            <span />
+            <span />
+          </div>
+          <span>
+            CobraClaro
+            <small>Cobranza inteligente</small>
+          </span>
+        </div>
+
+        <div className="company-switcher">
+          <div className="company-avatar">
+            {organizationName
+              .split(/\s+/u)
+              .slice(0, 2)
+              .map((part) => part[0])
+              .join("")
+              .toLocaleUpperCase()}
+          </div>
+          <div>
+            <strong>{organizationName}</strong>
+            <small>Plan {planName}</small>
+          </div>
+          <ChevronDown size={16} />
+        </div>
+
+        <nav className="main-nav" aria-label="Navegación principal">
+          {sidebarNavigationGroups.map((group) => (
+            <div className="nav-group" key={group.id}>
+              <span className="nav-label">{group.label}</span>
+              {group.items.map((item) => (
+                <button
+                  key={item.id}
+                  className={view === item.id ? "active" : ""}
+                  onClick={() => {
+                    setView(item.id);
+                    close();
+                  }}
+                >
+                  <item.icon size={19} strokeWidth={1.8} />
+                  {item.label}
+                  {item.id === "messages" && <span className="nav-badge">4</span>}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="sidebar-insight">
+          <div className="insight-icon">
+            <Sparkles size={17} />
+          </div>
+          <strong>Revisa tus resultados</strong>
+          <p>Consulta indicadores calculados desde tu cartera y pagos.</p>
+          <button onClick={() => setView("analytics")}>Ver resultados</button>
+        </div>
+
+        <div className="sidebar-user">
+          <div className="user-avatar">
+            {userName
+              .split(/\s+/u)
+              .slice(0, 2)
+              .map((part) => part[0])
+              .join("")
+              .toLocaleUpperCase()}
+          </div>
+          <div>
+            <strong>{userName}</strong>
+            <small>{userRole}</small>
+          </div>
+          <MoreHorizontal size={18} />
+        </div>
+      </aside>
+    </>
+  );
+}
+
+export function Topbar({
+  openMenu,
+  onNewInvoice,
+  onLogout,
+  search,
+  onSearch,
+  contextLabel,
+}: {
+  openMenu: () => void;
+  onNewInvoice: () => void;
+  onLogout: () => void;
+  search: string;
+  onSearch: (value: string) => void;
+  contextLabel?: string;
+}) {
+  return (
+    <header className="topbar">
+      <div className="topbar-context">
+        <button
+          className="icon-button menu-button"
+          onClick={openMenu}
+          aria-label="Abrir menú"
+        >
+          <Menu size={22} />
+        </button>
+        <div>
+          <span>Espacio de trabajo</span>
+          <strong>{contextLabel ?? "Resumen"}</strong>
+        </div>
+      </div>
+      <div className="top-search">
+        <Search size={18} />
+        <input
+          value={search}
+          onChange={(event) => onSearch(event.target.value)}
+          placeholder="Buscar cliente, RUC o factura..."
+          aria-label="Buscar cliente, RUC o factura"
+        />
+        <kbd>⌘ K</kbd>
+      </div>
+      <div className="top-actions">
+        <div className="workspace-status" aria-label="Sistema operativo">
+          <span />
+          Operativo
+        </div>
+        <button
+          className="icon-button help-button"
+          onClick={onLogout}
+          title="Cerrar sesión"
+          aria-label="Cerrar sesión"
+        >
+          <LogOut size={19} />
+        </button>
+        <button className="primary-button" onClick={onNewInvoice}>
+          <Plus size={18} />
+          Nueva factura
+        </button>
+      </div>
+    </header>
+  );
+}
+
+export function LoginScreen({
+  onLogin,
+  runtime,
+  initialError,
+}: {
+  onLogin: (email: string, password: string) => Promise<void>;
+  runtime: "local" | "supabase";
+  initialError?: string;
+}) {
+  const [email, setEmail] = useState("administrador@distribuidorasur.pe");
+  const [password, setPassword] = useState(
+    runtime === "local" ? "piloto123" : "",
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string>();
+  return (
+    <main className="login-page">
+      <section className="login-showcase">
+        <div className="login-showcase-brand">
+          <div className="brand-mark">
+            <span />
+            <span />
+            <span />
+          </div>
+          <div>
+            <strong>CobraClaro</strong>
+            <small>Cobranza inteligente</small>
+          </div>
+        </div>
+
+        <div className="login-showcase-copy">
+          <span className="login-kicker">
+            <Sparkles size={15} />
+            Finanzas que avanzan
+          </span>
+          <h2>Cobra mejor.<br />Decide antes.</h2>
+          <p>
+            Convierte tu cartera pendiente en flujo de caja con una operación
+            clara, automatizada y siempre bajo control.
+          </p>
+          <div className="login-proof">
+            <div>
+              <strong>18%</strong>
+              <span>más rápido en cobrar</span>
+            </div>
+            <div>
+              <strong>360°</strong>
+              <span>visión de tu cartera</span>
+            </div>
+            <div>
+              <strong>24/7</strong>
+              <span>seguimiento activo</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="login-floating-card">
+          <div className="floating-icon">
+            <BarChart3 size={19} />
+          </div>
+          <div>
+            <small>Recuperado este mes</small>
+            <strong>S/ 84,240</strong>
+          </div>
+          <span className="floating-trend">
+            <ArrowUpRight size={13} /> 12.4%
+          </span>
+        </div>
+
+        <div className="login-trust-row">
+          <span><ShieldCheck size={15} /> Datos protegidos</span>
+          <span><Zap size={15} /> Puesta en marcha rápida</span>
+        </div>
+      </section>
+
+      <section className="login-card">
+        <div className="brand login-brand">
+          <div className="brand-mark">
+            <span />
+            <span />
+            <span />
+          </div>
+          <span>CobraClaro</span>
+        </div>
+        <span className="eyebrow">ACCESO SEGURO</span>
+        <h1>Tu cartera, bajo control.</h1>
+        <p>
+          {runtime === "supabase"
+            ? "Ingresa con tu cuenta corporativa protegida por Supabase Auth."
+            : "Ingresa al entorno piloto local de Distribuidora Sur."}
+        </p>
+        <div className="login-secure-note">
+          <CheckCircle2 size={15} />
+          Sesión privada y protegida
+        </div>
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setSubmitting(true);
+            setError(undefined);
+            try {
+              await onLogin(email, password);
+            } catch (cause) {
+              setError(
+                cause instanceof Error
+                  ? cause.message
+                  : "No se pudo iniciar sesión.",
+              );
+            } finally {
+              setSubmitting(false);
+            }
+          }}
+        >
+          <label>
+            Correo corporativo
+            <input
+              required
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <label>
+            Contraseña
+            <input
+              required
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
+          {(error ?? initialError) && (
+            <div className="import-result warning">
+              {error ?? initialError}
+            </div>
+          )}
+          <button
+            className="primary-button full-button"
+            type="submit"
+            disabled={submitting}
+          >
+            {submitting ? "Verificando..." : "Ingresar"}{" "}
+            <ArrowUpRight size={17} />
+          </button>
+        </form>
+        <small>
+          {runtime === "supabase"
+            ? "La sesión se renueva de forma segura en este dispositivo."
+            : "Los datos del piloto se guardan localmente."}
+        </small>
+      </section>
+    </main>
+  );
+}

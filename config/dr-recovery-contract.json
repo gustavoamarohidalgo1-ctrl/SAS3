@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "contractId": "cobraclaro-regional-dr-v1",
+  "requiredRegions": [
+    "south-america-west",
+    "north-america"
+  ],
+  "productionRecoveryModes": [
+    "pitr",
+    "regional_failover"
+  ],
+  "rtoTargetSeconds": 3600,
+  "rpoTargetSeconds": 300,
+  "requiredControls": [
+    "backupEncrypted",
+    "integrityVerified",
+    "isolationVerified",
+    "applicationSmokeVerified"
+  ],
+  "maximumObservationAgeMinutes": 10080
+}

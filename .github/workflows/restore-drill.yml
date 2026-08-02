@@ -1,0 +1,60 @@
+name: Monthly restore drill
+
+on:
+  schedule:
+    # Día 2 de cada mes a las 05:41 UTC: evita minutos 0/30 y el cron
+    # semanal de los lunes 04:23 del assessment de aislamiento.
+    - cron: "41 5 2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore-drill
+  cancel-in-progress: false
+
+jobs:
+  drill:
+    if: vars.RESTORE_DRILL_ENABLED == 'true'
+    timeout-minutes: 45
+    runs-on:
+      - self-hosted
+      - cobraclaro-dr
+    environment: restore-drill
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # El script exige una base destino vacía cuyo nombre empiece por
+      # cobraclaro_restore_*, distinta de la fuente, y rechaza etiquetar el
+      # simulacro lógico como producción. Tras restaurar y comparar conteos,
+      # registra la evidencia del drill vía scripts/sql/record-dr-evidence.sql
+      # en DR_EVIDENCE_DATABASE_URL (por defecto, la base fuente).
+      - name: Run monthly restore drill
+        run: npm run test:restore
+        env:
+          DATABASE_URL: ${{ secrets.RESTORE_DRILL_SOURCE_DATABASE_URL }}
+          RESTORE_DATABASE_URL: ${{ secrets.RESTORE_DRILL_TARGET_DATABASE_URL }}
+          DR_EVIDENCE_DATABASE_URL: >-
+            ${{ secrets.RESTORE_DRILL_EVIDENCE_DATABASE_URL }}
+          DR_ENVIRONMENT: staging
+          DR_DATA_REGION: south-america-west
+          DR_EVIDENCE_SOURCE: scheduled-restore-drill-ci
+          DR_EVIDENCE_URL: >-
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # Atestación productiva DR (opcional, handoff externo):
+      # el contrato config/dr-recovery-contract.json exige evidencia con menos
+      # de 7 días y modos pitr/regional_failover en ambas regiones, que solo un
+      # proveedor real puede producir. Cuando el proveedor entregue su
+      # observación (observation.json, ver docs/DR_ATTESTATION.md):
+      #   1. Construir la release (dist/release-manifest.json + .sha256).
+      #   2. npm run prepare:dr-attestation -- observation.json dr-attestation.json
+      #   3. npm run verify:dr-attestation -- dr-attestation.json
+      #   4. DATABASE_URL=... DR_ATTESTATION_ALLOW_PRODUCTION=true \
+      #        npm run record:dr-attestation -- dr-attestation.json
+      # No se encadena aquí: requiere la observación del proveedor y una
+      # identidad operativa autorizada; automatizarla fabricaría evidencia.

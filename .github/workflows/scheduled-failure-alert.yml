@@ -1,0 +1,94 @@
+name: Scheduled failure alert
+
+# Abre un issue cuando falla un workflow programado o manual (schedule /
+# workflow_dispatch), para que el fallo no pase desapercibido si nadie
+# revisa la pestaña Actions.
+#
+# NOTA: los triggers `workflow_run` solo se disparan si este archivo existe
+# en la rama por defecto del repositorio. Hasta hacer merge a la rama por
+# defecto, este workflow no reaccionará a los fallos.
+#
+# NOTA: "Canary seed validation" lo crea otro agente
+# (canary-seed-validation.yml). Si su `name:` declarado difiere, hay que
+# actualizar la lista `workflows:` de abajo para que coincida EXACTAMENTE.
+
+on:
+  workflow_run:
+    workflows:
+      - Monthly restore drill
+      - Regional tenant isolation assessment
+      - Regional production SLO probes
+      - Target scale gate
+      - Canary seed validation
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  open-issue:
+    # Solo fallos reales, y solo cuando el run vino de schedule o
+    # workflow_dispatch (los fallos en PR/push ya se ven en el PR).
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      (github.event.workflow_run.event == 'schedule' ||
+       github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Create issue for failed run
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const date = (run.created_at || new Date().toISOString()).slice(0, 10);
+            const title = `[Scheduled workflow failed] ${run.name} (${date})`;
+            const label = 'ci-failure';
+
+            // Asegura que la etiqueta existe; ignora el error si ya existe.
+            try {
+              await github.rest.issues.createLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: label,
+                color: 'd73a4a',
+                description: 'Fallo de un workflow programado',
+              });
+            } catch (error) {
+              if (error.status !== 422) throw error;
+            }
+
+            // Dedup: no abrir otro issue si ya hay uno abierto con la
+            // etiqueta para el mismo workflow (fallos repetidos).
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: label,
+              per_page: 100,
+            });
+            const duplicate = openIssues.find((issue) =>
+              issue.title.startsWith(`[Scheduled workflow failed] ${run.name} (`)
+            );
+            if (duplicate) {
+              core.info(`Ya existe un issue abierto para ${run.name}: #${duplicate.number}`);
+              return;
+            }
+
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              labels: [label],
+              body: [
+                `El workflow programado **${run.name}** falló.`,
+                '',
+                `- **Run:** ${run.html_url}`,
+                `- **Workflow:** ${run.name}`,
+                `- **Rama:** ${run.head_branch}`,
+                `- **Conclusión:** ${run.conclusion}`,
+                `- **Trigger:** ${run.event}`,
+              ].join('\n'),
+            });

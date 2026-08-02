@@ -1,0 +1,48 @@
+{
+  "contractVersion": "2026-07-27",
+  "events": {
+    "api_client.created.v1": { "aggregate": "api_client", "requiredPayload": ["keyPrefix", "scopes", "expiresAt"], "optionalPayload": [] },
+    "api_client.revoked.v1": { "aggregate": "api_client", "requiredPayload": [], "optionalPayload": [] },
+    "api_client.rotated.v1": { "aggregate": "api_client", "requiredPayload": ["keyPrefix"], "optionalPayload": [] },
+    "bank-movement.ignored.v1": { "aggregate": "bank_movement", "requiredPayload": ["provider", "externalId"], "optionalPayload": [] },
+    "bank-movement.reconciled.v1": { "aggregate": "bank_movement", "requiredPayload": ["invoiceId", "paymentId", "amount", "currency"], "optionalPayload": [] },
+    "bank-sync.completed.v1": { "aggregate": "bank_sync", "requiredPayload": ["provider", "movements"], "optionalPayload": [] },
+    "bank-sync.queued.v1": { "aggregate": "bank_sync", "requiredPayload": ["provider", "dateFrom", "dateTo"], "optionalPayload": [] },
+    "collection-rule.saved.v1": { "aggregate": "collection-rule", "requiredPayload": ["offsetDays", "channel", "active"], "optionalPayload": [] },
+    "collection-task.completed.v1": { "aggregate": "collection-task", "requiredPayload": [], "optionalPayload": ["invoiceId"] },
+    "client.archived.v1": { "aggregate": "client", "requiredPayload": ["clientId"], "optionalPayload": [] },
+    "client.saved.v1": { "aggregate": "client", "requiredPayload": ["clientId"], "optionalPayload": [] },
+    "client.whatsapp_consent_granted.v1": { "aggregate": "client", "requiredPayload": ["clientId", "consentEventId"], "optionalPayload": [] },
+    "client.whatsapp_consent_revoked.v1": { "aggregate": "client", "requiredPayload": ["clientId", "consentEventId"], "optionalPayload": [] },
+    "client.salesperson-assigned.v1": { "aggregate": "client", "requiredPayload": ["clientId", "salespersonId"], "optionalPayload": [] },
+    "credit-evaluation.recorded.v1": { "aggregate": "client", "requiredPayload": ["evaluationId", "requestedAmount", "availableCredit", "currency", "decision"], "optionalPayload": [] },
+    "invoice.created.v1": { "aggregate": "invoice", "requiredPayload": ["number", "amount", "currency"], "optionalPayload": ["sourceKind", "sourceProvider", "stagedDocumentId"] },
+    "invoice.cancelled.v1": { "aggregate": "invoice", "requiredPayload": ["reason"], "optionalPayload": [] },
+    "invoice-dispute.created.v1": { "aggregate": "invoice-dispute", "requiredPayload": ["invoiceId"], "optionalPayload": [] },
+    "invoice-dispute.status-changed.v1": { "aggregate": "invoice-dispute", "requiredPayload": ["invoiceId", "status"], "optionalPayload": [] },
+    "invoices.imported.v1": { "aggregate": "invoice_import", "requiredPayload": ["count", "invoiceIds", "currency"], "optionalPayload": [] },
+    "message.queued.v1": { "aggregate": "message", "requiredPayload": ["clientId", "invoiceId", "template"], "optionalPayload": [] },
+    "message-template.draft-saved.v1": { "aggregate": "message_template", "requiredPayload": ["templateId", "name", "language", "variables"], "optionalPayload": [] },
+    "message-template.submission-requested.v1": { "aggregate": "message_template", "requiredPayload": ["templateId", "name", "language", "category"], "optionalPayload": [] },
+    "organization.provisioned.v1": { "aggregate": "organization", "requiredPayload": ["countryCode", "currency", "dataRegion"], "optionalPayload": [] },
+    "payment-promise.registered.v1": { "aggregate": "invoice", "requiredPayload": ["promiseId", "promisedFor", "promisedAmount", "currency"], "optionalPayload": [] },
+    "payment.registered.v1": { "aggregate": "invoice", "requiredPayload": ["paymentId", "amount", "currency", "method"], "optionalPayload": [] },
+    "payment-link.created.v1": { "aggregate": "payment_link", "requiredPayload": ["clientId", "expiresAt"], "optionalPayload": [] },
+    "portfolio-import.queued.v1": { "aggregate": "portfolio_import", "requiredPayload": ["jobId", "fileName", "rows"], "optionalPayload": [] },
+    "privacy-request.created.v1": { "aggregate": "privacy_request", "requiredPayload": ["type", "dueAt"], "optionalPayload": [] },
+    "privacy-incident.created.v1": { "aggregate": "privacy_incident", "requiredPayload": ["notificationDueAt"], "optionalPayload": [] },
+    "subscription.changed.v1": { "aggregate": "subscription", "requiredPayload": ["plan", "status", "effectiveAt"], "optionalPayload": ["previousPlan", "previousStatus"] },
+    "sales-order.created.v1": { "aggregate": "sales_order", "requiredPayload": ["orderId", "status", "clientId"], "optionalPayload": [] },
+    "sales-order.approved.v1": { "aggregate": "sales_order", "requiredPayload": ["orderId", "status", "clientId"], "optionalPayload": [] },
+    "sales-order.rejected.v1": { "aggregate": "sales_order", "requiredPayload": ["orderId", "status", "clientId"], "optionalPayload": [] },
+    "sales-order.fulfilled.v1": { "aggregate": "sales_order", "requiredPayload": ["orderId", "status", "clientId", "invoiceId"], "optionalPayload": [] },
+    "sales-order.cancelled.v1": { "aggregate": "sales_order", "requiredPayload": ["orderId", "status", "clientId"], "optionalPayload": ["invoiceId"] },
+    "secure-document.requested.v1": { "aggregate": "secure_document", "requiredPayload": ["documentId", "clientId", "invoiceId", "kind"], "optionalPayload": [] },
+    "tax-document.rejected.v1": { "aggregate": "tax_document", "requiredPayload": ["provider", "externalId"], "optionalPayload": [] },
+    "tax-sync.completed.v1": { "aggregate": "tax_sync", "requiredPayload": ["provider", "documents"], "optionalPayload": [] },
+    "tax-sync.queued.v1": { "aggregate": "tax_sync", "requiredPayload": ["provider", "dateFrom", "dateTo"], "optionalPayload": [] }
+    ,"team-member.accepted.v1": { "aggregate": "team_member", "requiredPayload": ["role"], "optionalPayload": [] }
+    ,"team-member.invited.v1": { "aggregate": "team_member", "requiredPayload": ["role"], "optionalPayload": [] }
+    ,"team-member.role-changed.v1": { "aggregate": "team_member", "requiredPayload": ["role"], "optionalPayload": [] }
+  }
+}

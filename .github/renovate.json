@@ -1,0 +1,37 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "schedule": ["before 6am on Monday"],
+  "prConcurrentLimit": 5,
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "description": "Group non-major npm devDependencies into a single weekly PR",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm devDependencies (non-major)"
+    },
+    {
+      "description": "Keep major updates of core frameworks in dedicated PRs",
+      "matchManagers": ["npm"],
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom",
+        "vite",
+        "@vitejs/**",
+        "supabase",
+        "@supabase/**"
+      ],
+      "matchUpdateTypes": ["major"],
+      "groupName": null
+    },
+    {
+      "description": "GitHub Actions: update SHA-pinned actions (digest + version comment) without grouping",
+      "matchManagers": ["github-actions"],
+      "pinDigests": true
+    }
+  ]
+}

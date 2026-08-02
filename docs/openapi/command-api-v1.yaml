@@ -1,0 +1,352 @@
+openapi: 3.1.0
+info:
+  title: CobraClaro Command API
+  version: 1.0.0
+  description: |
+    API de comandos para clientes oficiales web y móvil. Requiere un JWT de
+    usuario, deriva la organización de la sesión y delega todas las reglas
+    financieras a los RPC autoritativos.
+x-cobraclaro-lifecycle:
+  majorVersion: 1
+  contractRevision: "2026-07-27"
+  status: active
+  introducedAt: "2026-07-27T00:00:00Z"
+  deprecationAt: null
+  sunsetAt: null
+  deprecationDocumentationUrl: null
+  minimumNoticeDays: 365
+servers:
+  - url: https://{project}.supabase.co/functions/v1/command-api-v1
+    variables:
+      project:
+        default: project-ref
+security:
+  - bearerAuth: []
+paths:
+  /invoices:
+    post:
+      operationId: createInvoice
+      summary: Crea una factura mediante el núcleo financiero autoritativo.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInvoiceCommand"
+      responses:
+        "201":
+          $ref: "#/components/responses/CommandAccepted"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+  /payments:
+    post:
+      operationId: registerPayment
+      summary: Registra un pago y actualiza el saldo atómicamente.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterPaymentCommand"
+      responses:
+        "201":
+          $ref: "#/components/responses/CommandAccepted"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+  /payment-promises:
+    post:
+      operationId: registerPaymentPromise
+      summary: Registra una promesa contra el saldo vigente.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterPromiseCommand"
+      responses:
+        "201":
+          $ref: "#/components/responses/CommandAccepted"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+  /credit-evaluations:
+    post:
+      operationId: recordCreditEvaluation
+      summary: Evalúa crédito usando cartera completa y reglas autoritativas.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreditEvaluationCommand"
+      responses:
+        "201":
+          $ref: "#/components/responses/CommandAccepted"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Supabase JWT
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Identidad estable del comando; debe reutilizarse al reintentar.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+        pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$"
+  headers:
+    ApiVersion:
+      schema:
+        type: string
+        example: "2026-07-27"
+    ApiMajorVersion:
+      schema:
+        type: integer
+        example: 1
+    ApiLifecycle:
+      schema:
+        type: string
+        enum: [active, deprecated]
+    RequestId:
+      schema:
+        type: string
+    Deprecation:
+      schema:
+        type: string
+    Sunset:
+      schema:
+        type: string
+    DeprecationLink:
+      schema:
+        type: string
+  schemas:
+    Currency:
+      type: string
+      enum: [PEN, COP, USD, CLP, MXN]
+    CreateInvoiceCommand:
+      type: object
+      additionalProperties: false
+      required: [clientId, number, issuedAt, dueAt, currency, amount]
+      properties:
+        clientId:
+          type: string
+          format: uuid
+        number:
+          type: string
+          minLength: 1
+          maxLength: 100
+        issuedAt:
+          type: string
+          format: date
+        dueAt:
+          type: string
+          format: date
+        currency:
+          $ref: "#/components/schemas/Currency"
+        amount:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1000000000000
+    RegisterPaymentCommand:
+      type: object
+      additionalProperties: false
+      required: [invoiceId, amount, currency, method]
+      properties:
+        invoiceId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1000000000000
+        currency:
+          $ref: "#/components/schemas/Currency"
+        method:
+          type: string
+          enum: [transfer, yape, plin, cash, check]
+        reference:
+          type: [string, "null"]
+          maxLength: 200
+    RegisterPromiseCommand:
+      type: object
+      additionalProperties: false
+      required: [invoiceId, promisedFor, promisedAmount, currency]
+      properties:
+        invoiceId:
+          type: string
+          format: uuid
+        promisedFor:
+          type: string
+          format: date
+        promisedAmount:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1000000000000
+        currency:
+          $ref: "#/components/schemas/Currency"
+        note:
+          type: [string, "null"]
+          maxLength: 500
+    CreditEvaluationCommand:
+      type: object
+      additionalProperties: false
+      required: [clientId, requestedAmount, currency]
+      properties:
+        clientId:
+          type: string
+          format: uuid
+        requestedAmount:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1000000000000
+        currency:
+          $ref: "#/components/schemas/Currency"
+    CommandEnvelope:
+      type: object
+      additionalProperties: false
+      required: [apiVersion, requestId, data]
+      properties:
+        apiVersion:
+          type: string
+        requestId:
+          type: string
+        data:
+          type: object
+          description: Respuesta versionada del RPC financiero.
+    ErrorDetail:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid_input
+            - origin_forbidden
+            - method_not_allowed
+            - session_required
+            - invalid_session
+            - forbidden
+            - mfa_required
+            - resource_not_found
+            - idempotency_conflict
+            - command_rejected
+            - command_failed
+        message:
+          type: string
+    ErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required: [apiVersion, requestId, error]
+      properties:
+        apiVersion:
+          type: string
+        requestId:
+          type: string
+        error:
+          $ref: "#/components/schemas/ErrorDetail"
+  responses:
+    CommandAccepted:
+      description: Comando aceptado o reintento idempotente completado.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-API-Major-Version:
+          $ref: "#/components/headers/ApiMajorVersion"
+        X-API-Lifecycle:
+          $ref: "#/components/headers/ApiLifecycle"
+        Deprecation:
+          $ref: "#/components/headers/Deprecation"
+        Sunset:
+          $ref: "#/components/headers/Sunset"
+        Link:
+          $ref: "#/components/headers/DeprecationLink"
+        X-Request-Id:
+          $ref: "#/components/headers/RequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CommandEnvelope"
+    ErrorResponse:
+      description: Error estable y sin detalles internos.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-API-Major-Version:
+          $ref: "#/components/headers/ApiMajorVersion"
+        X-API-Lifecycle:
+          $ref: "#/components/headers/ApiLifecycle"
+        Deprecation:
+          $ref: "#/components/headers/Deprecation"
+        Sunset:
+          $ref: "#/components/headers/Sunset"
+        Link:
+          $ref: "#/components/headers/DeprecationLink"
+        X-Request-Id:
+          $ref: "#/components/headers/RequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"

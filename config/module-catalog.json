@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "domains": [
+    {
+      "name": "organizations",
+      "accountableTeam": "platform-foundations",
+      "consistency": "strong",
+      "releaseStrategy": "atomic-monolith",
+      "deploymentUnits": [
+        "web",
+        "database",
+        "edge:process-retention",
+        "edge:provision-organization",
+        "edge:invite-team-member"
+      ],
+      "ownedEvents": [
+        "organization.provisioned.v1",
+        "privacy-incident.created.v1",
+        "privacy-request.created.v1",
+        "team-member.accepted.v1",
+        "team-member.invited.v1",
+        "team-member.role-changed.v1"
+      ]
+    },
+    {
+      "name": "clients",
+      "accountableTeam": "portfolio-core",
+      "consistency": "strong",
+      "releaseStrategy": "atomic-monolith",
+      "deploymentUnits": ["web", "database"],
+      "ownedEvents": [
+        "client.archived.v1",
+        "client.saved.v1",
+        "client.salesperson-assigned.v1",
+        "client.whatsapp_consent_granted.v1",
+        "client.whatsapp_consent_revoked.v1"
+      ]
+    },
+    {
+      "name": "credit",
+      "accountableTeam": "portfolio-core",
+      "consistency": "strong",
+      "releaseStrategy": "atomic-monolith",
+      "deploymentUnits": ["web", "database"],
+      "ownedEvents": [
+        "credit-evaluation.recorded.v1",
+        "sales-order.approved.v1",
+        "sales-order.cancelled.v1",
+        "sales-order.created.v1",
+        "sales-order.fulfilled.v1",
+        "sales-order.rejected.v1"
+      ]
+    },
+    {
+      "name": "invoicing",
+      "accountableTeam": "portfolio-core",
+      "consistency": "strong",
+      "releaseStrategy": "atomic-monolith",
+      "deploymentUnits": [
+        "web",
+        "database",
+        "edge:process-portfolio-imports",
+        "edge:process-secure-documents",
+        "edge:secure-document-download"
+      ],
+      "ownedEvents": [
+        "invoice.cancelled.v1",
+        "invoice.created.v1",
+        "invoices.imported.v1",
+        "portfolio-import.queued.v1",
+        "secure-document.requested.v1"
+      ]
+    },
+    {
+      "name": "collections",
+      "accountableTeam": "collections-experience",
+      "consistency": "strong",
+      "releaseStrategy": "atomic-monolith",
+      "deploymentUnits": [
+        "web",
+        "database",
+        "edge:process-collection-automation"
+      ],
+      "ownedEvents": [
+        "collection-rule.saved.v1",
+        "collection-task.completed.v1",
+        "invoice-dispute.created.v1",
+        "invoice-dispute.status-changed.v1",
+        "payment-promise.registered.v1"
+      ]
+    },
+    {
+      "name": "payments",
+      "accountableTeam": "money-movement",
+      "consistency": "strong",
+      "releaseStrategy": "atomic-monolith",
+      "deploymentUnits": ["web", "database", "edge:customer-portal"],
+      "ownedEvents": ["payment.registered.v1", "payment-link.created.v1"]
+    },
+    {
+      "name": "reconciliation",
+      "accountableTeam": "money-movement",
+      "consistency": "strong",
+      "releaseStrategy": "mixed",
+      "deploymentUnits": ["web", "database", "edge:process-bank-sync"],
+      "ownedEvents": [
+        "bank-movement.ignored.v1",
+        "bank-movement.reconciled.v1",
+        "bank-sync.completed.v1",
+        "bank-sync.queued.v1"
+      ]
+    },
+    {
+      "name": "messaging",
+      "accountableTeam": "communications",
+      "consistency": "eventual",
+      "releaseStrategy": "mixed",
+      "deploymentUnits": [
+        "web",
+        "database",
+        "edge:send-whatsapp",
+        "edge:process-messages",
+        "edge:process-template-submissions",
+        "edge:whatsapp-webhook"
+      ],
+      "ownedEvents": [
+        "message-template.draft-saved.v1",
+        "message-template.submission-requested.v1",
+        "message.queued.v1"
+      ]
+    },
+    {
+      "name": "subscriptions",
+      "accountableTeam": "commercial-platform",
+      "consistency": "strong",
+      "releaseStrategy": "atomic-monolith",
+      "deploymentUnits": ["web", "database"],
+      "ownedEvents": ["subscription.changed.v1"]
+    },
+    {
+      "name": "integrations",
+      "accountableTeam": "developer-platform",
+      "consistency": "strong",
+      "releaseStrategy": "mixed",
+      "deploymentUnits": [
+        "web",
+        "database",
+        "edge:read-api-v1",
+        "edge:command-api-v1"
+      ],
+      "ownedEvents": [
+        "api_client.created.v1",
+        "api_client.revoked.v1",
+        "api_client.rotated.v1"
+      ]
+    },
+    {
+      "name": "tax",
+      "accountableTeam": "regional-compliance",
+      "consistency": "eventual",
+      "releaseStrategy": "mixed",
+      "deploymentUnits": ["web", "database", "edge:process-tax-sync"],
+      "ownedEvents": [
+        "tax-document.rejected.v1",
+        "tax-sync.completed.v1",
+        "tax-sync.queued.v1"
+      ]
+    },
+    {
+      "name": "analytics",
+      "accountableTeam": "data-platform",
+      "consistency": "eventual",
+      "releaseStrategy": "independent-edge",
+      "deploymentUnits": ["edge:process-regional-analytics"],
+      "ownedEvents": []
+    },
+    {
+      "name": "platform",
+      "accountableTeam": "platform-reliability",
+      "consistency": "eventual",
+      "releaseStrategy": "mixed",
+      "deploymentUnits": [
+        "mobile:apple-security",
+        "mobile:android-security",
+        "edge:ingest-client-telemetry",
+        "edge:ingest-slo-window",
+        "edge:process-outbox"
+      ],
+      "ownedEvents": []
+    }
+  ]
+}

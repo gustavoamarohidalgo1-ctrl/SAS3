@@ -1,0 +1,248 @@
+/*
+ * Theme-specific overrides live outside the legacy component stylesheet.
+ * New visual work should be added by capability instead of growing styles.css.
+ */
+
+:root[data-theme="dark"] body {
+  background:
+    linear-gradient(rgba(122, 162, 207, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(122, 162, 207, 0.03) 1px, transparent 1px),
+    radial-gradient(circle at 88% 4%, rgba(91, 155, 217, 0.08), transparent 23%),
+    var(--cream);
+  background-size: 34px 34px, 34px 34px, auto, auto;
+}
+
+:root[data-theme="dark"] .topbar {
+  border-bottom-color: rgba(60, 80, 110, 0.55);
+  background: rgba(11, 18, 32, 0.85);
+}
+
+:root[data-theme="dark"] .topbar-context strong {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .topbar-context span {
+  color: #8ba0bb;
+}
+
+:root[data-theme="dark"] .top-search,
+:root[data-theme="dark"] .top-search:focus-within {
+  border-color: #2a3c57;
+  background: rgba(17, 28, 46, 0.92);
+}
+
+:root[data-theme="dark"] .top-search kbd {
+  border-color: #31455f;
+  color: #b9c8dc;
+  background: #152238;
+}
+
+:root[data-theme="dark"] .icon-button:hover,
+:root[data-theme="dark"] .secondary-button {
+  border-color: #2a3c57;
+  color: var(--ink);
+  background: #152238;
+}
+
+:root[data-theme="dark"] .company-avatar {
+  color: #0c1d33;
+}
+
+:root[data-theme="dark"] .page-heading {
+  border-bottom-color: rgba(55, 74, 105, 0.7);
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-theme="dark"] .page-heading::before {
+  border-color: rgba(91, 155, 217, 0.08);
+}
+
+:root[data-theme="dark"] .page-heading::after {
+  background: rgba(91, 155, 217, 0.05);
+}
+
+:root[data-theme="dark"] .heading-date {
+  color: #9cc4e8;
+  background: #16283f;
+}
+
+:root[data-theme="dark"] .onboarding-card {
+  border-color: #2a3c57;
+  background: linear-gradient(115deg, #172842, #111c2e 70%);
+}
+
+:root[data-theme="dark"] .onboarding-steps span,
+:root[data-theme="dark"] .weekly-value-grid > div,
+:root[data-theme="dark"] .table-search,
+:root[data-theme="dark"] .status-filter,
+:root[data-theme="dark"] .ghost-button {
+  border-color: #2a3c57;
+  color: var(--ink);
+  background: #152238;
+}
+
+:root[data-theme="dark"] .metric-card,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .client-card,
+:root[data-theme="dark"] .setting-card {
+  border-color: rgba(48, 66, 96, 0.9);
+  background: rgba(17, 28, 46, 0.94);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+}
+
+:root[data-theme="dark"] .metric-value,
+:root[data-theme="dark"] .panel-heading h2,
+:root[data-theme="dark"] .table-toolbar h2,
+:root[data-theme="dark"] .conversation-heading h2,
+:root[data-theme="dark"] .credit-top h2 {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .metric-card::after {
+  border-color: rgba(91, 155, 217, 0.05);
+}
+
+:root[data-theme="dark"] th {
+  color: #9fb2c9;
+  background: #16233a;
+}
+
+:root[data-theme="dark"] td {
+  border-top-color: #24344d;
+}
+
+:root[data-theme="dark"] tbody tr:hover {
+  background: #142238;
+}
+
+:root[data-theme="dark"] .table-search input,
+:root[data-theme="dark"] .top-search input {
+  background: transparent;
+}
+
+/* Texto secundario y de estado legible sobre superficies oscuras (WCAG AA). */
+:root[data-theme="dark"] .metric-title,
+:root[data-theme="dark"] .metric-helper,
+:root[data-theme="dark"] .chart-summary > div,
+:root[data-theme="dark"] .bar-label,
+:root[data-theme="dark"] .focus-main span,
+:root[data-theme="dark"] .focus-tip,
+:root[data-theme="dark"] .priority-index,
+:root[data-theme="dark"] .portfolio-summary span,
+:root[data-theme="dark"] .empty-state,
+:root[data-theme="dark"] .onboarding-card small,
+:root[data-theme="dark"] .client-card > p,
+:root[data-theme="dark"] .client-contact,
+:root[data-theme="dark"] .client-card-data span,
+:root[data-theme="dark"] .client-cell small {
+  color: #8ba0bb;
+}
+
+:root[data-theme="dark"] .metric-helper.up {
+  color: #6fd3a5;
+}
+
+:root[data-theme="dark"] .metric-helper.down {
+  color: #e08a76;
+}
+
+:root[data-theme="dark"] .bar-value,
+:root[data-theme="dark"] td,
+:root[data-theme="dark"] .focus-count {
+  color: #b9c8dc;
+}
+
+:root[data-theme="dark"] .client-cell strong,
+:root[data-theme="dark"] .invoice-number,
+:root[data-theme="dark"] .amount-cell,
+:root[data-theme="dark"] .focus-amount,
+:root[data-theme="dark"] .focus-main strong,
+:root[data-theme="dark"] .client-card h3,
+:root[data-theme="dark"] .client-card-data strong {
+  color: #d7e4f3;
+}
+
+/* Chips y tarjetas internas con fondo claro fijo pasan a superficie oscura. */
+:root[data-theme="dark"] .focus-item,
+:root[data-theme="dark"] .client-activity-item,
+:root[data-theme="dark"] .task-item,
+:root[data-theme="dark"] .dispute-item,
+:root[data-theme="dark"] .strategy-timeline article,
+:root[data-theme="dark"] .match-item,
+:root[data-theme="dark"] .api-client-row,
+:root[data-theme="dark"] .vision-metric,
+:root[data-theme="dark"] .product-evolution > div {
+  border-color: #2a3c57;
+  background: #152238;
+}
+
+:root[data-theme="dark"] .bar-chart {
+  border-bottom-color: #24344d;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 51px,
+    rgba(60, 80, 110, 0.45) 52px
+  );
+}
+
+:root[data-theme="dark"] .portfolio-summary > div {
+  border-color: #2a3c57;
+  background: #152238;
+}
+
+:root[data-theme="dark"] .portfolio-summary strong {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .portfolio-summary svg {
+  color: #7aaee0;
+}
+
+:root[data-theme="dark"] .client-cell > span,
+:root[data-theme="dark"] .large-avatar,
+:root[data-theme="dark"] .conversation-avatar,
+:root[data-theme="dark"] .metric-icon.lime {
+  color: #9cc4e8;
+  background: #1c2f4d;
+}
+
+:root[data-theme="dark"] .message-bubble {
+  color: #d7e4f3;
+  background: #1a2a44;
+  box-shadow: none;
+}
+
+:root[data-theme="dark"] .message-bubble.outgoing {
+  background: #1d3a5f;
+}
+
+:root[data-theme="dark"] .chat-window {
+  background: #0e1828;
+}
+
+:root[data-theme="dark"] .chat-header,
+:root[data-theme="dark"] .chat-composer {
+  background: #111c2e;
+}
+
+:root[data-theme="dark"] .conversation {
+  color: #d7e4f3;
+}
+
+:root[data-theme="dark"] .conversation:hover,
+:root[data-theme="dark"] .conversation.selected {
+  background: #16283f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

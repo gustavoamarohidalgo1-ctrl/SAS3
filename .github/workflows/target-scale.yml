@@ -1,0 +1,52 @@
+name: Target scale gate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: target-scale
+  cancel-in-progress: false
+
+jobs:
+  capacity:
+    runs-on: [self-hosted, cobraclaro-capacity]
+    timeout-minutes: 240
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cobraclaro_scale_target_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_scale_target_ci
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: psql "$DATABASE_URL" -f supabase/tests/bootstrap.sql
+      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+      - run: npm run test:target-scale
+        env:
+          BENCHMARK_ITERATIONS: 50
+          P95_THRESHOLD_MS: 300
+      - run: npm run test:http-performance
+        env:
+          HTTP_REQUESTS: 800
+          HTTP_CONCURRENCY: 40
+          API_POOL_SIZE: 20
+          HTTP_P95_THRESHOLD_MS: 300
+          HTTP_P99_THRESHOLD_MS: 600

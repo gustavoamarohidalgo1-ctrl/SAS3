@@ -1,0 +1,36 @@
+name: Connected Supabase E2E
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 7 * * 1-5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: connected-supabase-e2e
+  cancel-in-progress: true
+
+jobs:
+  workspace:
+    if: vars.CONNECTED_E2E_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: supabase-integration
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:supabase
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          VITE_DATA_REGION: ${{ vars.DATA_REGION }}
+          VITE_RELEASE_ID: integration-${{ github.sha }}
+          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}

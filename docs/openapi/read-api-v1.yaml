@@ -1,0 +1,643 @@
+openapi: 3.1.0
+info:
+  title: CobraClaro Read API
+  version: 1.0.0
+  description: |
+    API de lectura multiempresa. Todos los importes incluyen moneda explícita
+    y cada solicitud se resuelve desde un JWT o una API key; nunca desde un
+    parámetro de organización.
+x-cobraclaro-lifecycle:
+  majorVersion: 1
+  contractRevision: "2026-07-27"
+  status: active
+  introducedAt: "2026-07-27T00:00:00Z"
+  deprecationAt: null
+  sunsetAt: null
+  deprecationDocumentationUrl: null
+  minimumNoticeDays: 365
+servers:
+  - url: https://{project}.supabase.co/functions/v1/read-api-v1
+    variables:
+      project:
+        default: project-ref
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+paths:
+  /portfolio:
+    get:
+      operationId: getPortfolioSummary
+      x-required-scope: portfolio:read
+      summary: Obtiene el resumen financiero completo.
+      responses:
+        "200":
+          $ref: "#/components/responses/PortfolioResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/RateLimitedResponse"
+  /client-risks:
+    get:
+      operationId: getClientRiskSummary
+      x-required-scope: client-risks:read
+      summary: Obtiene conteos globales de riesgo de clientes.
+      responses:
+        "200":
+          $ref: "#/components/responses/ClientRiskResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/RateLimitedResponse"
+  /invoices:
+    get:
+      operationId: searchInvoices
+      x-required-scope: invoices:read
+      summary: Busca y pagina facturas mediante cursor opaco.
+      parameters:
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Cursor"
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, pending, promised, paid, overdue]
+            default: all
+      responses:
+        "200":
+          $ref: "#/components/responses/InvoicePageResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/RateLimitedResponse"
+  /clients:
+    get:
+      operationId: searchClients
+      x-required-scope: clients:read
+      summary: Busca clientes con métricas financieras autoritativas.
+      parameters:
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          $ref: "#/components/responses/ClientPageResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/RateLimitedResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: CobraClaro API key
+      description: Clave con formato `cc_live_<prefix>_<secret>`.
+  parameters:
+    Search:
+      name: search
+      in: query
+      description: Texto de búsqueda, máximo 200 caracteres.
+      schema:
+        type: string
+        maxLength: 200
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+    Cursor:
+      name: cursor
+      in: query
+      description: Token opaco devuelto por la página anterior.
+      schema:
+        type: string
+        maxLength: 1000
+  headers:
+    ApiVersion:
+      description: Revisión compatible del contrato v1.
+      schema:
+        type: string
+        example: "2026-07-27"
+    ApiMajorVersion:
+      description: Versión mayor del contrato.
+      schema:
+        type: integer
+        example: 1
+    ApiLifecycle:
+      description: Estado operativo de la versión mayor.
+      schema:
+        type: string
+        enum: [active, deprecated]
+        example: active
+    ApiEnvironment:
+      description: |
+        Entorno de la credencial API. `sandbox` entrega exclusivamente datos
+        sintéticos; se omite para sesiones JWT.
+      schema:
+        type: string
+        enum: [sandbox, production]
+    Deprecation:
+      description: |
+        Fecha estructurada RFC 9745. Solo aparece cuando la versión está
+        deprecada.
+      schema:
+        type: string
+        pattern: "^@[0-9]+$"
+    Sunset:
+      description: |
+        Fecha HTTP RFC 8594 de posible retiro. Solo aparece cuando la versión
+        está deprecada.
+      schema:
+        type: string
+    DeprecationLink:
+      description: Documentación HTTPS con relación `deprecation`.
+      schema:
+        type: string
+    RequestId:
+      description: Correlación de la solicitud.
+      schema:
+        type: string
+    RateLimit:
+      description: Cuota máxima por minuto para la API key.
+      schema:
+        type: integer
+    RateLimitRemaining:
+      description: Solicitudes restantes en el minuto actual.
+      schema:
+        type: integer
+    RateLimitReset:
+      description: Instante de reinicio expresado como Unix time.
+      schema:
+        type: integer
+  schemas:
+    Currency:
+      type: string
+      enum: [PEN, COP, USD, CLP, MXN]
+    Envelope:
+      type: object
+      required: [apiVersion, requestId, data]
+      properties:
+        apiVersion:
+          type: string
+        requestId:
+          type: string
+        data: {}
+    MoneySummary:
+      type: object
+      required:
+        - currency
+        - openInvoiceCount
+        - portfolio
+        - overdueInvoiceCount
+        - overdueAmount
+      properties:
+        currency:
+          type: string
+          enum: [PEN, COP, USD, CLP, MXN]
+        openInvoiceCount:
+          type: integer
+        portfolio:
+          type: number
+        overdueInvoiceCount:
+          type: integer
+        overdueAmount:
+          type: number
+        recovered:
+          type: number
+        recoveredThisMonth:
+          type: number
+        attributableRecovered:
+          type: number
+          description: Recuperación del mes atribuible a gestiones de cobranza.
+        activePromiseCount:
+          type: integer
+        activePromiseAmount:
+          type: number
+        promiseKeptRate:
+          type: number
+          description: Porcentaje de promesas cumplidas sobre las resueltas.
+        collectionEffectiveness:
+          type: number
+          description: Porcentaje de efectividad de cobro del mes en curso.
+        averageCollectionDays:
+          type: integer
+        baselineCollectionDays:
+          type: integer
+          description: Promedio de días de cobro del trimestre previo.
+        computedAt:
+          type: string
+          format: date-time
+        sandbox:
+          type: boolean
+          description: Verdadero únicamente para datos sintéticos.
+        notice:
+          type: string
+    ClientRiskSummary:
+      type: object
+      required:
+        - totalClients
+        - healthyClients
+        - watchClients
+        - criticalClients
+      properties:
+        totalClients:
+          type: integer
+        healthyClients:
+          type: integer
+        watchClients:
+          type: integer
+        criticalClients:
+          type: integer
+        computedAt:
+          type: string
+          format: date-time
+        sandbox:
+          type: boolean
+          description: Verdadero únicamente para datos sintéticos.
+        notice:
+          type: string
+    Page:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items: {}
+        hasMore:
+          type: boolean
+        nextCursor:
+          type: [string, "null"]
+          description: Cursor opaco; no debe interpretarse ni persistirse.
+        sandbox:
+          type: boolean
+          description: Verdadero únicamente para datos sintéticos.
+        notice:
+          type: string
+    InvoiceClient:
+      type: object
+      description: Cliente embebido en cada factura devuelta.
+      required:
+        - id
+        - name
+        - creditLimit
+        - creditCurrency
+        - risk
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        taxId:
+          type: [string, "null"]
+        contactName:
+          type: [string, "null"]
+        phone:
+          type: [string, "null"]
+        creditLimit:
+          type: number
+        creditCurrency:
+          $ref: "#/components/schemas/Currency"
+        risk:
+          type: string
+          enum: [healthy, watch, critical]
+    Invoice:
+      type: object
+      required:
+        - id
+        - number
+        - clientId
+        - issuedAt
+        - dueAt
+        - amount
+        - outstandingAmount
+        - currency
+        - status
+        - client
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        clientId:
+          type: string
+          format: uuid
+        issuedAt:
+          type: string
+          format: date
+        dueAt:
+          type: string
+          format: date
+        amount:
+          type: number
+        outstandingAmount:
+          type: number
+        currency:
+          $ref: "#/components/schemas/Currency"
+        status:
+          type: string
+          enum: [pending, promised, paid]
+        client:
+          $ref: "#/components/schemas/InvoiceClient"
+    ClientSummary:
+      type: object
+      description: Identidad y línea de crédito del cliente.
+      required:
+        - id
+        - name
+        - creditLimit
+        - creditCurrency
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        taxId:
+          type: [string, "null"]
+        contactName:
+          type: [string, "null"]
+        phone:
+          type: [string, "null"]
+        creditLimit:
+          type: number
+        creditCurrency:
+          $ref: "#/components/schemas/Currency"
+    ClientSearchItem:
+      type: object
+      description: Cliente con métricas financieras autoritativas.
+      required:
+        - client
+        - outstandingAmount
+        - availableCredit
+        - openInvoiceCount
+        - overdueInvoiceCount
+        - worstDelayDays
+        - risk
+      properties:
+        client:
+          $ref: "#/components/schemas/ClientSummary"
+        outstandingAmount:
+          type: number
+        availableCredit:
+          type: number
+        openInvoiceCount:
+          type: integer
+        overdueInvoiceCount:
+          type: integer
+        worstDelayDays:
+          type: integer
+        risk:
+          type: string
+          enum: [healthy, watch, critical]
+    InvoicePage:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invoice"
+        totalCount:
+          type: [integer, "null"]
+        hasMore:
+          type: boolean
+        nextCursor:
+          type: [string, "null"]
+          description: Cursor opaco; no debe interpretarse ni persistirse.
+        sandbox:
+          type: boolean
+          description: Verdadero únicamente para datos sintéticos.
+        notice:
+          type: string
+    ClientPage:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClientSearchItem"
+        totalCount:
+          type: [integer, "null"]
+        hasMore:
+          type: boolean
+        nextCursor:
+          type: [string, "null"]
+          description: Cursor opaco; no debe interpretarse ni persistirse.
+        sandbox:
+          type: boolean
+          description: Verdadero únicamente para datos sintéticos.
+        notice:
+          type: string
+    Error:
+      type: object
+      required: [apiVersion, requestId, error]
+      properties:
+        apiVersion:
+          type: string
+        requestId:
+          type: string
+        error:
+          type: string
+  responses:
+    PortfolioResponse:
+      description: Resumen financiero.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-API-Major-Version:
+          $ref: "#/components/headers/ApiMajorVersion"
+        X-API-Lifecycle:
+          $ref: "#/components/headers/ApiLifecycle"
+        X-API-Environment:
+          $ref: "#/components/headers/ApiEnvironment"
+        Deprecation:
+          $ref: "#/components/headers/Deprecation"
+        Sunset:
+          $ref: "#/components/headers/Sunset"
+        Link:
+          $ref: "#/components/headers/DeprecationLink"
+        X-RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit"
+        X-RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimitRemaining"
+        X-RateLimit-Reset:
+          $ref: "#/components/headers/RateLimitReset"
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Envelope"
+              - type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/MoneySummary"
+    ClientRiskResponse:
+      description: Resumen de riesgo.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-API-Major-Version:
+          $ref: "#/components/headers/ApiMajorVersion"
+        X-API-Lifecycle:
+          $ref: "#/components/headers/ApiLifecycle"
+        X-API-Environment:
+          $ref: "#/components/headers/ApiEnvironment"
+        Deprecation:
+          $ref: "#/components/headers/Deprecation"
+        Sunset:
+          $ref: "#/components/headers/Sunset"
+        Link:
+          $ref: "#/components/headers/DeprecationLink"
+        X-RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit"
+        X-RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimitRemaining"
+        X-RateLimit-Reset:
+          $ref: "#/components/headers/RateLimitReset"
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Envelope"
+              - type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ClientRiskSummary"
+    InvoicePageResponse:
+      description: Página de facturas.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-API-Major-Version:
+          $ref: "#/components/headers/ApiMajorVersion"
+        X-API-Lifecycle:
+          $ref: "#/components/headers/ApiLifecycle"
+        X-API-Environment:
+          $ref: "#/components/headers/ApiEnvironment"
+        Deprecation:
+          $ref: "#/components/headers/Deprecation"
+        Sunset:
+          $ref: "#/components/headers/Sunset"
+        Link:
+          $ref: "#/components/headers/DeprecationLink"
+        X-RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit"
+        X-RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimitRemaining"
+        X-RateLimit-Reset:
+          $ref: "#/components/headers/RateLimitReset"
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Envelope"
+              - type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/InvoicePage"
+    ClientPageResponse:
+      description: Página de clientes.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-API-Major-Version:
+          $ref: "#/components/headers/ApiMajorVersion"
+        X-API-Lifecycle:
+          $ref: "#/components/headers/ApiLifecycle"
+        X-API-Environment:
+          $ref: "#/components/headers/ApiEnvironment"
+        Deprecation:
+          $ref: "#/components/headers/Deprecation"
+        Sunset:
+          $ref: "#/components/headers/Sunset"
+        Link:
+          $ref: "#/components/headers/DeprecationLink"
+        X-RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit"
+        X-RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimitRemaining"
+        X-RateLimit-Reset:
+          $ref: "#/components/headers/RateLimitReset"
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Envelope"
+              - type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Page"
+    ErrorResponse:
+      description: Solicitud rechazada.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-API-Major-Version:
+          $ref: "#/components/headers/ApiMajorVersion"
+        X-API-Lifecycle:
+          $ref: "#/components/headers/ApiLifecycle"
+        X-API-Environment:
+          $ref: "#/components/headers/ApiEnvironment"
+        Deprecation:
+          $ref: "#/components/headers/Deprecation"
+        Sunset:
+          $ref: "#/components/headers/Sunset"
+        Link:
+          $ref: "#/components/headers/DeprecationLink"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RateLimitedResponse:
+      description: La API key agotó su cuota del minuto.
+      headers:
+        X-API-Version:
+          $ref: "#/components/headers/ApiVersion"
+        X-API-Major-Version:
+          $ref: "#/components/headers/ApiMajorVersion"
+        X-API-Lifecycle:
+          $ref: "#/components/headers/ApiLifecycle"
+        X-API-Environment:
+          $ref: "#/components/headers/ApiEnvironment"
+        Deprecation:
+          $ref: "#/components/headers/Deprecation"
+        Sunset:
+          $ref: "#/components/headers/Sunset"
+        Link:
+          $ref: "#/components/headers/DeprecationLink"
+        X-RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit"
+        X-RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimitRemaining"
+        X-RateLimit-Reset:
+          $ref: "#/components/headers/RateLimitReset"
+        Retry-After:
+          description: Segundos mínimos antes de volver a intentar.
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

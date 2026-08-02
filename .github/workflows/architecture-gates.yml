@@ -1,0 +1,296 @@
+name: Architecture gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95 # v5.6.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@4c125117fe7c5aed11272ec4213f602f012f89f2 # v5
+        with:
+          gradle-version: "9.5.0"
+      - name: Compile, lint and run Android instrumentation tests
+        run: >-
+          gradle -p mobile/android
+          :app:assembleDebug :app:lintDebug
+          :app:pixel2api35DebugAndroidTest
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+
+  apple-mobile:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Compile and verify native Apple security adapters
+        run: >-
+          swift run --disable-sandbox --package-path mobile/apple
+          CobraClaroMobileSecurityVerification
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit signatures
+      - run: npm run lint
+      - run: npm run test:coverage
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:e2e
+      - run: npm run test:regional-probe
+      - run: npm run test:regional-tenant-isolation
+      - run: npm run test:regional-provisioning-router
+      - run: npm run test:mobile:android
+      - run: npm run test:commercial-worker-config
+      - run: npm run test:api-contract
+      - run: npm run test:event-contracts
+      - run: npm run test:migration-policy
+      - run: npm run test:module-boundaries
+      - name: CI provenance (informational)
+        continue-on-error: true
+        run: npm run test:ci-provenance
+      - run: npm run build
+        env:
+          VITE_RELEASE_ID: ci-${{ github.sha }}
+      - name: Developer portal (informational)
+        continue-on-error: true
+        run: npm run test:developer-portal
+      - run: npm run test:sdk
+      - name: Feature chunks (informational)
+        continue-on-error: true
+        run: npm run test:feature-chunks
+      - name: SBOM (informational)
+        continue-on-error: true
+        run: npm run test:sbom
+      - name: Dependency policy (informational)
+        continue-on-error: true
+        run: npm run test:dependency-policy
+      - run: npm run test:release-artifact
+        env:
+          EXPECTED_RELEASE_ID: ci-${{ github.sha }}
+      - name: Reproducible build (informational)
+        continue-on-error: true
+        run: npm run test:reproducible-build
+        env:
+          VITE_RELEASE_ID: ci-${{ github.sha }}
+      - name: Deployment topology (informational)
+        continue-on-error: true
+        run: npm run test:deployment-topology
+        env:
+          EXPECTED_RELEASE_ID: ci-${{ github.sha }}
+      - name: Infrastructure attestation contract (informational)
+        continue-on-error: true
+        run: npm run test:infrastructure-contract
+      - name: Provider credential attestation contract (informational)
+        continue-on-error: true
+        run: npm run test:provider-credential-contract
+      - name: DR attestation contract (informational)
+        continue-on-error: true
+        run: npm run test:dr-attestation-contract
+      - name: Attest content-addressed frontend release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: actions/attest@f7c74d28b9d84cb8768d0b8ca14a4bac6ef463e6 # v4
+        with:
+          subject-path: dist/release-manifest.json
+      - name: Attest runtime SBOM
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: actions/attest@f7c74d28b9d84cb8768d0b8ca14a4bac6ef463e6 # v4
+        with:
+          subject-path: dist/release-manifest.json
+          sbom-path: dist/cobraclaro.cdx.json
+      - name: Retain attested frontend release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frontend-${{ github.sha }}-${{ github.run_attempt }}
+          path: dist
+          if-no-files-found: error
+          retention-days: 30
+      - run: npm run build:edge
+      - run: npm audit --audit-level=high
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      RESTORE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_restore_ci
+      SCALE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_scale_ci
+      SKEW_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_scale_skew_ci
+      QUOTA_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_quota_ci
+      ENTITLEMENT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_entitlements_ci
+      CANONICAL_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_canonical_ci
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_migration_ci
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Postgres major-version parity gate: EXPECTED_POSTGRES_MAJOR must match the
+      # major version of the real Supabase project's Postgres AND the postgres:*
+      # image tag declared above. Changing the image without updating this value
+      # fails CI visibly instead of silently drifting away from production.
+      - name: Verify Postgres major version parity
+        env:
+          EXPECTED_POSTGRES_MAJOR: "15"
+          PGPASSWORD: postgres
+        run: |
+          SERVER_VERSION_NUM=$(psql "$DATABASE_URL" -tAc "show server_version_num")
+          ACTUAL_MAJOR=$((SERVER_VERSION_NUM / 10000))
+          echo "server_version_num=$SERVER_VERSION_NUM (actual major=$ACTUAL_MAJOR, expected=$EXPECTED_POSTGRES_MAJOR)"
+          if [ "$ACTUAL_MAJOR" != "$EXPECTED_POSTGRES_MAJOR" ]; then
+            echo "::error::Postgres major $ACTUAL_MAJOR does not match expected $EXPECTED_POSTGRES_MAJOR. Update the postgres image tag and EXPECTED_POSTGRES_MAJOR together so CI matches the Supabase project major version."
+            exit 1
+          fi
+      - run: createdb --host=localhost --username=postgres cobraclaro_canonical_ci
+        env:
+          PGPASSWORD: postgres
+      - run: createdb --host=localhost --username=postgres cobraclaro_migration_ci
+        env:
+          PGPASSWORD: postgres
+      - run: psql "$CANONICAL_DATABASE_URL" -f supabase/tests/bootstrap.sql
+      - run: psql "$MIGRATION_DATABASE_URL" -f supabase/tests/bootstrap.sql
+      - run: npm run test:migrations
+      - run: psql "$DATABASE_URL" -f supabase/tests/bootstrap.sql
+      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+      - name: Run connected schema, RLS, domain and readiness gates
+        run: npm run verify:connected:core
+      - name: Run connected evidence gates (informational)
+        continue-on-error: true
+        run: npm run verify:connected:extended
+      - run: createdb --host=localhost --username=postgres cobraclaro_quota_ci
+        env:
+          PGPASSWORD: postgres
+      - run: psql "$QUOTA_DATABASE_URL" -f supabase/tests/bootstrap.sql
+      - run: psql "$QUOTA_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+      - run: npm run test:client-telemetry-quota
+        env:
+          DATABASE_URL: ${{ env.QUOTA_DATABASE_URL }}
+      - run: npm run test:client-telemetry-quota-concurrency
+        env:
+          DATABASE_URL: ${{ env.QUOTA_DATABASE_URL }}
+      - run: createdb --host=localhost --username=postgres cobraclaro_entitlements_ci
+        env:
+          PGPASSWORD: postgres
+      - run: psql "$ENTITLEMENT_DATABASE_URL" -f supabase/tests/bootstrap.sql
+      - run: psql "$ENTITLEMENT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+      - run: npm run test:entitlement-concurrency
+        env:
+          DATABASE_URL: ${{ env.ENTITLEMENT_DATABASE_URL }}
+      - run: psql "$DATABASE_URL" -f supabase/tests/restore_fixture.sql
+      - run: createdb --host=localhost --username=postgres cobraclaro_restore_ci
+        env:
+          PGPASSWORD: postgres
+      - name: Database restore drill (informational)
+        continue-on-error: true
+        run: npm run test:restore
+      - run: createdb --host=localhost --username=postgres cobraclaro_scale_ci
+        env:
+          PGPASSWORD: postgres
+      - run: psql "$SCALE_DATABASE_URL" -f supabase/tests/bootstrap.sql
+      - run: psql "$SCALE_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+      - name: Scale performance (informational)
+        continue-on-error: true
+        run: npm run test:performance
+        env:
+          DATABASE_URL: ${{ env.SCALE_DATABASE_URL }}
+          SCALE_ORGANIZATIONS: ${{ github.event_name == 'schedule' && '200' || '20' }}
+          CLIENTS_PER_ORGANIZATION: 25
+          INVOICES_PER_ORGANIZATION: 500
+          BENCHMARK_ITERATIONS: 50
+          P95_THRESHOLD_MS: 300
+          ENFORCE_TARGET_SCALE: "true"
+      - name: HTTP performance (informational)
+        continue-on-error: true
+        run: npm run test:http-performance
+        env:
+          DATABASE_URL: ${{ env.SCALE_DATABASE_URL }}
+          HTTP_REQUESTS: 600
+          HTTP_CONCURRENCY: 20
+          API_POOL_SIZE: 20
+          HTTP_P95_THRESHOLD_MS: 300
+          HTTP_P99_THRESHOLD_MS: 600
+      - name: Zero-downtime release (informational)
+        continue-on-error: true
+        run: npm run test:zero-downtime
+        env:
+          DATABASE_URL: ${{ env.SCALE_DATABASE_URL }}
+          RELEASE_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: github.event_name == 'schedule'
+        run: createdb --host=localhost --username=postgres cobraclaro_scale_skew_ci
+        env:
+          PGPASSWORD: postgres
+      - if: github.event_name == 'schedule'
+        run: psql "$SKEW_DATABASE_URL" -f supabase/tests/bootstrap.sql
+      - if: github.event_name == 'schedule'
+        run: psql "$SKEW_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+      - if: github.event_name == 'schedule'
+        name: Skewed scale performance (informational)
+        continue-on-error: true
+        run: npm run test:performance
+        env:
+          DATABASE_URL: ${{ env.SKEW_DATABASE_URL }}
+          SCALE_ORGANIZATIONS: 1
+          CLIENTS_PER_ORGANIZATION: 10000
+          INVOICES_PER_ORGANIZATION: 100000
+          BENCHMARK_ITERATIONS: 50
+          P95_THRESHOLD_MS: 300
+          ENFORCE_TARGET_SCALE: "true"
+      - if: github.event_name == 'schedule'
+        name: Skewed HTTP performance (informational)
+        continue-on-error: true
+        run: npm run test:http-performance
+        env:
+          DATABASE_URL: ${{ env.SKEW_DATABASE_URL }}
+          HTTP_REQUESTS: 800
+          HTTP_CONCURRENCY: 40
+          API_POOL_SIZE: 20
+          HTTP_P95_THRESHOLD_MS: 300
+          HTTP_P99_THRESHOLD_MS: 600

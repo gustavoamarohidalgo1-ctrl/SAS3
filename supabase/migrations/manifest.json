@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "file": "202607270001_initial_schema.sql",
+    "sha256": "d191ea82643d2c3d59ba079d63df0ae6aaa263796585b2d5e52469e6754dab77",
+    "mode": "baseline",
+    "immutableAfter": "2026-07-27"
+  }
+}

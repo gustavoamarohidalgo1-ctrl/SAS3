@@ -1,0 +1,81 @@
+# auth: api-key | user-jwt (API key cc_live_ por RPC o JWT Bearer con getUser)
+[functions.read-api-v1]
+verify_jwt = false
+
+# auth: user-jwt (JWT Bearer validado con auth.getUser)
+# verify_jwt = true: el gateway exige el JWT antes de invocar la función.
+[functions.command-api-v1]
+verify_jwt = true
+
+# auth: user-jwt (JWT Bearer validado con auth.getUser)
+[functions.send-whatsapp]
+verify_jwt = true
+
+# auth: user-jwt (JWT Bearer delegado a RLS)
+[functions.invite-team-member]
+verify_jwt = true
+
+# auth: slo-ingest-secret (x-slo-ingest-secret con comparación en tiempo constante)
+[functions.ingest-slo-window]
+verify_jwt = false
+
+# auth: user-jwt (JWT Bearer validado con auth.getUser)
+[functions.ingest-client-telemetry]
+verify_jwt = true
+
+# auth: user-jwt (JWT Bearer validado con auth.getUser)
+[functions.secure-document-download]
+verify_jwt = true
+
+# auth: worker-secret (x-worker-secret con comparación en tiempo constante)
+[functions.process-regional-analytics]
+verify_jwt = false
+
+# auth: worker-secret (x-worker-secret con comparación en tiempo constante)
+[functions.process-messages]
+verify_jwt = false
+
+# auth: worker-secret (x-worker-secret con comparación en tiempo constante)
+[functions.process-outbox]
+verify_jwt = false
+
+# auth: worker-secret (x-worker-secret con comparación en tiempo constante)
+[functions.process-retention]
+verify_jwt = false
+
+# auth: worker-secret (x-worker-secret con comparación en tiempo constante)
+[functions.process-collection-automation]
+verify_jwt = false
+
+# auth: worker-secret (x-worker-secret con comparación en tiempo constante)
+[functions.process-bank-sync]
+verify_jwt = false
+
+# auth: worker-secret (x-worker-secret con comparación en tiempo constante)
+[functions.process-tax-sync]
+verify_jwt = false
+
+# auth: worker-secret (x-worker-secret con comparación en tiempo constante)
+[functions.process-portfolio-imports]
+verify_jwt = false
+
+# auth: worker-secret (x-worker-secret con comparación en tiempo constante)
+[functions.process-secure-documents]
+verify_jwt = false
+
+# auth: worker-secret (x-worker-secret con comparación en tiempo constante)
+[functions.process-template-submissions]
+verify_jwt = false
+
+# auth: meta-signature (firma HMAC-SHA256 de Meta en x-hub-signature-256)
+[functions.whatsapp-webhook]
+verify_jwt = false
+
+# auth: provisioning-secret (x-provisioning-secret con comparación en tiempo constante)
+[functions.provision-organization]
+verify_jwt = false
+
+# Autenticación propia: enlace de un uso y sesión Portal, nunca JWT de usuario.
+# auth: portal-session (cabecera "Authorization: Portal ..." resuelta por RPC)
+[functions.customer-portal]
+verify_jwt = false

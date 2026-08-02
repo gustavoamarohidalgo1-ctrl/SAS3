@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "contractId": "cobraclaro-regional-resilience-v1",
+  "requiredRegions": [
+    {
+      "dataRegion": "south-america-west",
+      "countries": ["PE", "CO", "EC", "CL"]
+    },
+    {
+      "dataRegion": "north-america",
+      "countries": ["MX"]
+    }
+  ],
+  "minimumApiZones": 2,
+  "minimumDatabaseZones": 2,
+  "requiredControls": [
+    "loadBalancerHealthVerified",
+    "databaseHaVerified",
+    "pitrEnabled",
+    "backupsEncrypted",
+    "privateNetworkingEnabled",
+    "secretsRegionScoped",
+    "dataResidencyVerified"
+  ],
+  "maximumObservationAgeMinutes": 1440
+}
