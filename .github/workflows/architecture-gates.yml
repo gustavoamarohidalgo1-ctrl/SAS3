@@ -117,12 +117,12 @@ jobs:
         run: npm run test:dr-attestation-contract
       - name: Attest content-addressed frontend release
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        uses: actions/attest@f7c74d28b9d84cb8768d0b8ca14a4bac6ef463e6 # v4
+        uses: actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d # v4
         with:
           subject-path: dist/release-manifest.json
       - name: Attest runtime SBOM
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        uses: actions/attest@f7c74d28b9d84cb8768d0b8ca14a4bac6ef463e6 # v4
+        uses: actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d # v4
         with:
           subject-path: dist/release-manifest.json
           sbom-path: dist/cobraclaro.cdx.json
