@@ -1,5 +1,10 @@
 # Arquitectura objetivo 2031
 
+> **Estado**: visión y SLO objetivo a 2031. Sigue vigente como norte de
+> evolución; sus valores son metas a demostrar, no estado actual. El documento
+> vivo canónico del estado implementado es
+> [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Meta
 
 CobraClaro evolucionará como un SaaS regional multiempresa capaz de operar al

@@ -64,19 +64,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit signatures
-      - run: npm run lint
-      - run: npm run test:coverage
+      # El agregador es la fuente canónica. Evita que este workflow se desvíe
+      # cuando se agrega o reemplaza una puerta de fuente.
+      - run: npm run verify:source
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
+      - run: npm run test:provider-sandbox
       - run: npm run test:regional-probe
       - run: npm run test:regional-tenant-isolation
       - run: npm run test:regional-provisioning-router
       - run: npm run test:mobile:android
       - run: npm run test:commercial-worker-config
-      - run: npm run test:api-contract
-      - run: npm run test:event-contracts
-      - run: npm run test:migration-policy
-      - run: npm run test:module-boundaries
       - name: CI provenance (informational)
         continue-on-error: true
         run: npm run test:ci-provenance
@@ -87,8 +85,7 @@ jobs:
         continue-on-error: true
         run: npm run test:developer-portal
       - run: npm run test:sdk
-      - name: Feature chunks (informational)
-        continue-on-error: true
+      - name: Enforce route chunk performance budgets
         run: npm run test:feature-chunks
       - name: SBOM (informational)
         continue-on-error: true
@@ -164,6 +161,8 @@ jobs:
       SKEW_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_scale_skew_ci
       QUOTA_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_quota_ci
       ENTITLEMENT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_entitlements_ci
+      BULK_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_bulk_ci
+      FINANCIAL_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_financial_ci
       CANONICAL_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_canonical_ci
       MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cobraclaro_migration_ci
     steps:
@@ -224,6 +223,22 @@ jobs:
       - run: npm run test:entitlement-concurrency
         env:
           DATABASE_URL: ${{ env.ENTITLEMENT_DATABASE_URL }}
+      - run: createdb --host=localhost --username=postgres cobraclaro_bulk_ci
+        env:
+          PGPASSWORD: postgres
+      - run: psql "$BULK_DATABASE_URL" -f supabase/tests/bootstrap.sql
+      - run: psql "$BULK_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+      - run: npm run test:bulk-payment-concurrency
+        env:
+          DATABASE_URL: ${{ env.BULK_DATABASE_URL }}
+      - run: createdb --host=localhost --username=postgres cobraclaro_financial_ci
+        env:
+          PGPASSWORD: postgres
+      - run: psql "$FINANCIAL_DATABASE_URL" -f supabase/tests/bootstrap.sql
+      - run: psql "$FINANCIAL_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+      - run: npm run test:financial-concurrency
+        env:
+          DATABASE_URL: ${{ env.FINANCIAL_DATABASE_URL }}
       - run: psql "$DATABASE_URL" -f supabase/tests/restore_fixture.sql
       - run: createdb --host=localhost --username=postgres cobraclaro_restore_ci
         env:

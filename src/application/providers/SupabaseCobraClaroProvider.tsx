@@ -15,22 +15,17 @@ import { withCommandActivationTelemetry } from "../workspace/activationTelemetry
 import { validateTenantComposition } from "../workspace/validateTenantComposition";
 import { createIdentityActions } from "../identity/createIdentityActions";
 import { createLazyExtendedActions } from "./createLazyExtendedActions";
-import {
-  emptyClients,
-  emptySnapshot,
-  mergePageClients,
-  mergePageInvoices,
-  organizationStoreValues,
-  workspaceCollectionValues,
-  workspaceFailureMessage,
-  workspaceMetricValues,
-} from "./supabaseWorkspaceState";
+import { emptyClients, emptySnapshot, mergePageClients, mergePageInvoices,
+  organizationStoreValues, workspaceCollectionValues, workspaceFailureMessage,
+  workspaceMetricValues } from "./supabaseWorkspaceState";
 import { useWorkspaceRealtime } from "./useWorkspaceRealtime";
 import { useCoalescedWorkspaceRefresh } from "./useCoalescedWorkspaceRefresh";
 import { useCommercialRefresh } from "./useCommercialRefresh";
 import { useSequencedAsyncLoad } from "./useSequencedAsyncLoad";
 import { CobraClaroSliceProviders } from "./CobraClaroSliceProviders";
-
+import { PersistenceScopeProvider } from "../../shared/hooks/PersistenceScopeContext";
+import { purgeSensitiveScopedStorage } from "../../shared/lib/migrateLegacyScopedStorage";
+import { createFinancialControlActions } from "./createFinancialControlActions";
 export function SupabaseCobraClaroProvider({
   children,
   identityGateway,
@@ -137,9 +132,15 @@ export function SupabaseCobraClaroProvider({
     [identityGateway, loadIdentity],
   );
   const logout = useCallback(async () => {
+    if (organization?.organizationId && organization.user.id) {
+      try {
+        purgeSensitiveScopedStorage(window.localStorage,
+          `${organization.organizationId}:${organization.user.id}`);
+      } catch { /* El cierre de sesión no depende del almacenamiento local. */ }
+    }
     await identityGateway.signOut();
     await loadIdentity(null);
-  }, [identityGateway, loadIdentity]);
+  }, [identityGateway, loadIdentity, organization]);
   const loadInvoicePage = useCallback(
     async (query: InvoicePageQuery) => {
       const sequence = pageLoad.next();
@@ -275,6 +276,8 @@ export function SupabaseCobraClaroProvider({
       commandGateway, user, workspace, refreshAfter, refreshCommercialAfter,
     ],
   );
+  const financialControlActions = useMemo(
+    () => createFinancialControlActions(commandGateway), [commandGateway]);
   const store = useMemo<CobraClaroStore>(
     () => ({
       ...snapshot,
@@ -282,6 +285,7 @@ export function SupabaseCobraClaroProvider({
       ...refreshedActions,
       ...identityActions,
       ...extendedActions,
+      ...financialControlActions,
       invoices,
       clients,
       ...workspaceCollectionValues(workspace),
@@ -304,7 +308,7 @@ export function SupabaseCobraClaroProvider({
       refreshWorkspace: refresh,
     }),
     [
-      clients, extendedActions, identityActions, invoices, invoicePage,
+      clients, extendedActions, financialControlActions, identityActions, invoices, invoicePage,
       invoicePageLoading, loadActivationFunnel, loadClientActivityPage,
       loadTaxDocumentPage, loadClientPage, loadInvoicePage, loading,
       workspaceError, login, logout, organization, refresh, refreshedActions,
@@ -313,8 +317,13 @@ export function SupabaseCobraClaroProvider({
     ],
   );
   return (
-    <CobraClaroContext.Provider value={store}>
-      <CobraClaroSliceProviders>{children}</CobraClaroSliceProviders>
-    </CobraClaroContext.Provider>
+    <PersistenceScopeProvider
+      key={`${organization?.organizationId ?? "anonymous"}:${user?.id ?? "anonymous"}`}
+      scope={`${organization?.organizationId ?? "anonymous"}:${user?.id ?? "anonymous"}`}
+    >
+      <CobraClaroContext.Provider value={store}>
+        <CobraClaroSliceProviders>{children}</CobraClaroSliceProviders>
+      </CobraClaroContext.Provider>
+    </PersistenceScopeProvider>
   );
 }

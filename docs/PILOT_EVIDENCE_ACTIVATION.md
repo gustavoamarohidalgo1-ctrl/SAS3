@@ -46,6 +46,11 @@ hay sondas ni atestaciones) y `evaluate_production_reliability` devuelve
 5. `production-readiness.yml` — el último: compone la evidencia de todos los
    anteriores. Activarlo antes solo produce salida 2 (evidencia insuficiente).
 
+En paralelo, `pilot-activation.yml` observa la adopción del tenant y
+`whatsapp-sandbox.yml` detecta deriva de credenciales/webhook cuando mensajería
+forma parte del alcance. Sus fallos programados abren un issue deduplicado por
+medio de `scheduled-failure-alert.yml`.
+
 ## `connected-e2e.yml` (E2E contra Supabase real)
 
 - Variable: `CONNECTED_E2E_ENABLED=true`.
@@ -128,8 +133,22 @@ hay sondas ni atestaciones) y `evaluate_production_reliability` devuelve
 
 `scheduled-failure-alert.yml` abre un issue cuando falla una corrida programada
 o manual de: Monthly restore drill, Regional tenant isolation assessment,
-Regional production SLO probes, Target scale gate y Canary seed validation. No
-requiere variables ni secretos, pero solo reacciona una vez que el archivo
-existe en la rama por defecto. Los fallos de `production-readiness.yml` y
-`connected-e2e.yml` no abren issues: su notificación hacia el canal de guardia
-se configura aparte, como pide [`PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md).
+Regional production SLO probes, Target scale gate, Canary seed validation,
+Pilot activation health check y WhatsApp sandbox health. No requiere variables
+ni secretos, pero solo reacciona una vez que el archivo existe en la rama por
+defecto. Los fallos de `production-readiness.yml` y `connected-e2e.yml` no abren
+issues: su notificación hacia el canal de guardia se configura aparte, como
+pide [`PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md).
+
+## `whatsapp-sandbox.yml` (salud del canal)
+
+- Variable: `WHATSAPP_SANDBOX_ENABLED=true`.
+- Environment protegido: `whatsapp-sandbox`.
+- Secretos: `META_WHATSAPP_TOKEN`, `META_PHONE_NUMBER_ID`,
+  `META_VERIFY_TOKEN` y, solo para un envío manual,
+  `WHATSAPP_SANDBOX_RECIPIENT`.
+- Variables: `META_GRAPH_API_VERSION`, `WHATSAPP_WEBHOOK_URL`,
+  `WHATSAPP_SANDBOX_TEMPLATE` y `WHATSAPP_SANDBOX_LANGUAGE`.
+- El cron semanal verifica número y challenge, pero nunca envía. Únicamente un
+  `workflow_dispatch` con `send_message=true` puede enviar la plantilla al
+  número sintético autorizado.

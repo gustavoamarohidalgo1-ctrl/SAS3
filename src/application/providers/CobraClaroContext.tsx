@@ -45,6 +45,10 @@ import type {
   TaxDocumentPage,
   TaxDocumentPageQuery,
 } from "../../domain/contracts/WorkspaceGateway";
+import type { OperationalHealth } from "../../domain/contracts/OperationalHealth";
+import type { CollectionRuleVersionItem, CollectionRuleVersionRequest, FinancialApprovalItem,
+  FinancialApprovalRequest, FinancialOperationsConsole,
+  FinancialPolicyExplanation } from "../../domain/contracts/FinancialControl";
 import type {
   ApiClient,
   ApiClientSecret,
@@ -55,6 +59,8 @@ import type {
   MfaStatus,
   TotpEnrollment,
 } from "../../domain/contracts/IdentityGateway";
+import type { EnterpriseEvolutionConsole, NextEvolutionConsole, OperationalImprovementConsole, OperationalWorkItem, StrategicExpansionConsole,
+  StrategyExperimentRequest } from "../../domain/contracts/OperationalPlatform";
 
 export interface CobraClaroStore extends CobraClaroSnapshot {
   clients: Client[];
@@ -75,6 +81,66 @@ export interface CobraClaroStore extends CobraClaroSnapshot {
   messageTemplates: import("../../domain/models").MessageTemplate[];
   whatsappConnected: boolean;
   operationsWindow: OperationsWindow;
+  operationalHealth: OperationalHealth | null;
+  loadFinancialApprovalQueue?: () => Promise<FinancialApprovalItem[]>;
+  requestFinancialApproval?: (request: FinancialApprovalRequest) => Promise<void>;
+  decideFinancialApproval?: (approvalId: string, decision: "approve" | "reject",
+    note: string) => Promise<void>;
+  requestPaymentRefund?: (paymentId: string, amount: number, reason: string) => Promise<void>;
+  submitCollectionRuleVersion?: (request: CollectionRuleVersionRequest) => Promise<void>;
+  loadCollectionRuleVersionQueue?: () => Promise<CollectionRuleVersionItem[]>;
+  decideCollectionRuleVersion?: (versionId: string, decision: "publish" | "reject",
+    note: string) => Promise<void>;
+  detectPaymentReconciliationExceptions?: () => Promise<number>;
+  loadFinancialOperationsConsole?: () => Promise<FinancialOperationsConsole>;
+  closeAccountingPeriod?: (periodId: string, reason: string) => Promise<void>;
+  reconcilePaymentSettlement?: (settlementId: string) => Promise<void>;
+  requestFinancialExport?: (periodId: string, erpKey: string) => Promise<string>;
+  requestFinancialEvidenceExport?: (periodId: string) => Promise<string>;
+  explainFinancialBlock?: (operation: string, amount: number,
+    currency: string) => Promise<FinancialPolicyExplanation>;
+  requestFinancialArchive?: (from: string, to: string, reason: string) => Promise<string>;
+  loadOperationalImprovementConsole?: () => Promise<OperationalImprovementConsole>;
+  saveWorkspaceView?: (name: string, capability: string, query: Record<string, unknown>,
+    shared: boolean) => Promise<string>;
+  createOperationalWorkItem?: (sourceType: string, sourceKey: string, title: string,
+    detail: string, priority: OperationalWorkItem["priority"], slaDueAt?: string) => Promise<string>;
+  completeOperationalWorkItem?: (itemId: string, outcome: string, version: number) => Promise<void>;
+  requestCollectionStrategyBacktest?: (name: string, configuration: Record<string, unknown>,
+    startedOn: string, endedOn: string) => Promise<string>;
+  createCollectionStrategyExperiment?: (request: StrategyExperimentRequest) => Promise<string>;
+  registerTrustedDevice?: (fingerprintHash: string, providerReference: string,
+    displayName: string) => Promise<string>;
+  requestJustInTimeAccess?: (permission: string, reason: string, durationMinutes: number) => Promise<string>;
+  submitIntegrationApproval?: (name: string, providerKey: string,
+    environment: "sandbox" | "production", capabilities: string[]) => Promise<string>;
+  configureRetentionPolicy?: (categoryDays: Record<string, number>, legalBasis: string) => Promise<string>;
+  scheduleOperationalReport?: (name: string, type: string, recurrence: string,
+    deliveryReference: string) => Promise<string>;
+  configureFeatureFlagLifecycle?: (flagKey: string, successMetric: string,
+    expiresAt: string) => Promise<void>;
+  configureNotificationPreferences?: (channels: string[], eventTypes: string[],
+    quietStart: string, quietEnd: string, timezone: string) => Promise<void>;
+  registerPushSubscriptionReference?: (providerReference: string, endpointHash: string,
+    deviceLabel: string) => Promise<string>;
+  configureFiscalCalendar?: (name: string, startsMonth: number, closeDay: number) => Promise<string>;
+  renewPresenceLease?: (capability: string, entityType?: string, entityId?: string) => Promise<string>;
+  loadEnterpriseEvolutionConsole?: () => Promise<EnterpriseEvolutionConsole>;
+  configureEnterpriseCapability?: (capability: string, config: Record<string, unknown>) => Promise<string>;
+  requestEnterpriseOperation?: (operation: string, payload: Record<string, unknown>, idempotencyKey: string) => Promise<string>;
+  transitionBulkOperation?: (operationId: string, action: "submit" | "approve" | "undo") => Promise<void>;
+  decideEnterpriseRequest?: (type: "financial_adjustment" | "protected_export" | "cold_storage",
+    requestId: string, decision: "approve" | "reject") => Promise<void>;
+  loadStrategicExpansionConsole?: () => Promise<StrategicExpansionConsole>;
+  configureStrategicCapability?: (capability: string, config: Record<string, unknown>) => Promise<string>;
+  requestStrategicOperation?: (operation: string, payload: Record<string, unknown>, idempotencyKey: string) => Promise<string>;
+  decideStrategicRequest?: (type: "financial" | "privacy_security", requestId: string,
+    decision: "approve" | "reject") => Promise<void>;
+  loadNextEvolutionConsole?: () => Promise<NextEvolutionConsole>;
+  configureNextEvolution?: (capability: string, config: Record<string, unknown>) => Promise<string>;
+  requestNextEvolution?: (operation: string, payload: Record<string, unknown>, idempotencyKey: string) => Promise<string>;
+  decideNextEvolution?: (type: "activation" | "policy" | "model" | "marketplace" | "country" | "forecast",
+    requestId: string, decision: "approve" | "reject") => Promise<void>;
   portfolioSummary: PortfolioSummary;
   clientRiskSummary: ClientRiskSummary;
   portfolioWindow: PortfolioWindow;
@@ -105,6 +171,7 @@ export interface CobraClaroStore extends CobraClaroSnapshot {
   verifyTotp: (factorId: string, code: string) => Promise<MfaStatus>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  terminateOtherSessions: () => Promise<void>;
   createInvoice: (
     invoice: Omit<
       Invoice,
@@ -114,6 +181,11 @@ export interface CobraClaroStore extends CobraClaroSnapshot {
   registerPayment: (
     invoiceId: string,
     amount: number,
+    method: PaymentMethod,
+    reference?: string,
+  ) => Promise<void>;
+  registerBulkPayments: (
+    invoiceIds: string[],
     method: PaymentMethod,
     reference?: string,
   ) => Promise<void>;

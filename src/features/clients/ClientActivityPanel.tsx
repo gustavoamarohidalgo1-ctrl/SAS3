@@ -7,12 +7,14 @@ import {
   MessageCircle,
   ShieldCheck,
   ShoppingCart,
+  Sparkles,
   X,
 } from "lucide-react";
 import type {
   ClientActivityItem,
   ClientActivityPage,
   ClientActivityPageQuery,
+  ClientPortfolioItem,
 } from "../../domain/contracts/WorkspaceGateway";
 import type { Client } from "../../domain/models";
 import { formatDate, formatMoney } from "../../shared/lib/formatters";
@@ -61,11 +63,13 @@ function ActivityRow({
 
 export function ClientActivityPanel({
   client,
+  portfolioItem,
   locale,
   loadPage,
   onClose,
 }: {
   client: Client;
+  portfolioItem?: ClientPortfolioItem;
   locale: string;
   loadPage: (query: ClientActivityPageQuery) => Promise<ClientActivityPage>;
   onClose: () => void;
@@ -148,6 +152,74 @@ export function ClientActivityPanel({
           >
             <X size={18} />
           </button>
+        </div>
+        <div className="client-360-identity">
+          <div className="large-avatar">{client.name.slice(0, 2)}</div>
+          <dl>
+            <div><dt>Contacto</dt><dd>{client.contact}</dd></div>
+            <div><dt>Teléfono</dt><dd>{client.phone || "Sin registrar"}</dd></div>
+            <div><dt>Correo</dt><dd>{client.email || "Sin registrar"}</dd></div>
+            <div><dt>Responsable</dt><dd>{client.salesperson}</dd></div>
+          </dl>
+        </div>
+        {portfolioItem && (
+          <div className="client-360-metrics">
+            <div>
+              <span>Deuda actual</span>
+              <strong>{formatMoney(
+                portfolioItem.outstandingAmount,
+                client.creditCurrency,
+              )}</strong>
+            </div>
+            <div>
+              <span>Crédito disponible</span>
+              <strong>{formatMoney(
+                portfolioItem.availableCredit,
+                client.creditCurrency,
+              )}</strong>
+            </div>
+            <div>
+              <span>Facturas abiertas</span>
+              <strong>{portfolioItem.openInvoiceCount}</strong>
+            </div>
+            <div>
+              <span>Máximo atraso</span>
+              <strong>{portfolioItem.worstDelayDays} días</strong>
+            </div>
+          </div>
+        )}
+        {portfolioItem && <div className={`client-risk-explanation ${portfolioItem.risk}`}>
+          <ShieldCheck size={17} /><div><strong>¿Por qué este nivel de riesgo?</strong>
+            <span>{portfolioItem.overdueInvoiceCount > 0
+              ? `${portfolioItem.overdueInvoiceCount} facturas vencidas y atraso máximo de ${portfolioItem.worstDelayDays} días.`
+              : "No registra facturas vencidas en la ventana actual."} {portfolioItem.outstandingAmount > client.creditLimit * .7
+              ? "La deuda utiliza más del 70% de la línea de crédito."
+              : "La utilización de crédito se mantiene bajo el umbral preventivo."}</span></div></div>}
+        {portfolioItem && <div className="client-next-step">
+          <span><Sparkles size={17} /></span>
+          <div><small>SIGUIENTE MEJOR ACCIÓN</small>
+            <strong>{portfolioItem.risk === "critical"
+              ? "Contactar hoy y acordar una fecha verificable"
+              : portfolioItem.risk === "watch"
+                ? "Confirmar compromiso antes del próximo vencimiento"
+                : "Mantener seguimiento preventivo"}</strong>
+            <p>{portfolioItem.overdueInvoiceCount
+              ? `Empieza por las ${portfolioItem.overdueInvoiceCount} facturas vencidas y registra el resultado.`
+              : "No requiere intervención urgente; conserva el contacto preferido del cliente."}</p>
+          </div>
+        </div>}
+        <div className="client-360-section-heading">
+          <div>
+            <span className="eyebrow">LÍNEA DE TIEMPO</span>
+            <h3>Actividad reciente</h3>
+          </div>
+          <span className={`risk-pill ${portfolioItem?.risk ?? client.risk}`}>
+            {portfolioItem?.risk === "critical"
+              ? "Crítico"
+              : portfolioItem?.risk === "watch"
+                ? "Atención"
+                : "Saludable"}
+          </span>
         </div>
         {error && <p className="form-status error" role="alert">{error}</p>}
         <ol className="client-activity-list" aria-busy={loading}>

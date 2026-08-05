@@ -7,6 +7,7 @@ export type LocalExtendedActions = Pick<
   | "verifyTotp"
   | "login"
   | "logout"
+  | "terminateOtherSessions"
   | "recordWhatsappConsent"
   | "createSalesOrder"
   | "reviewSalesOrder"
@@ -43,6 +44,8 @@ export function createLocalExtendedActionProxies(
     verifyTotp: async (...args) => (await load()).verifyTotp(...args),
     login: async (...args) => (await load()).login(...args),
     logout: async (...args) => (await load()).logout(...args),
+    terminateOtherSessions: async (...args) =>
+      (await load()).terminateOtherSessions(...args),
     recordWhatsappConsent: async (...args) =>
       (await load()).recordWhatsappConsent(...args),
     createSalesOrder: async (...args) =>

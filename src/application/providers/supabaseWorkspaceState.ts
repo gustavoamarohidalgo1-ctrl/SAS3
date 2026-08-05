@@ -103,6 +103,7 @@ export function workspaceCollectionValues(workspace: WorkspaceData | null) {
       tasksTruncated: false,
       disputesTruncated: false,
     },
+    operationalHealth: workspace?.operationalHealth ?? null,
   };
 }
 

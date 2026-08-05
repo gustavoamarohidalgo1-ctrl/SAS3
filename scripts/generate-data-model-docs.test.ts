@@ -12,15 +12,15 @@ describe("data model docs", () => {
     const first = renderDataModelDocs(parseDataModel(migrationsDir));
     const second = renderDataModelDocs(parseDataModel(migrationsDir));
     expect(first).toEqual(second);
-    expect(first).toContain("46 migraciones");
+    expect(first).toContain("54 migraciones");
   });
 
   it("inventaria todas las tablas con sus políticas RLS", () => {
     const model = parseDataModel(migrationsDir);
-    expect(model.tables).toHaveLength(70);
+    expect(model.tables).toHaveLength(179);
     expect(
       model.tables.reduce((sum, table) => sum + table.policies, 0),
-    ).toBe(53);
+    ).toBe(161);
   });
 
   it("documenta columnas reales sin fragmentos de restricciones", () => {

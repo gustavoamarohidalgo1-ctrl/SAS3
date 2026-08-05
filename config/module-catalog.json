@@ -94,7 +94,20 @@
       "accountableTeam": "money-movement",
       "consistency": "strong",
       "releaseStrategy": "atomic-monolith",
-      "deploymentUnits": ["web", "database", "edge:customer-portal"],
+      "deploymentUnits": [
+        "web",
+        "database",
+        "edge:customer-portal",
+        "edge:create-payment-intent",
+        "edge:payment-webhook",
+        "edge:process-payment-refunds",
+        "edge:anchor-financial-audit",
+        "edge:process-payment-settlements",
+        "edge:probe-financial-providers",
+        "edge:process-financial-exports",
+        "edge:maintain-financial-storage",
+        "edge:process-platform-automation"
+      ],
       "ownedEvents": ["payment.registered.v1", "payment-link.created.v1"]
     },
     {

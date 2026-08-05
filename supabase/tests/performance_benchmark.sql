@@ -168,6 +168,27 @@ begin
       'client_risk_summary',
       extract(epoch from clock_timestamp() - started_at) * 1000
     );
+
+    started_at := clock_timestamp();
+    perform public.workspace_operational_health();
+    insert into benchmark_samples values (
+      'financial_operational_health',
+      extract(epoch from clock_timestamp() - started_at) * 1000
+    );
+
+    started_at := clock_timestamp();
+    perform public.financial_slo_snapshot();
+    insert into benchmark_samples values (
+      'financial_slo_snapshot',
+      extract(epoch from clock_timestamp() - started_at) * 1000
+    );
+
+    started_at := clock_timestamp();
+    perform public.financial_operations_console();
+    insert into benchmark_samples values (
+      'financial_operations_console',
+      extract(epoch from clock_timestamp() - started_at) * 1000
+    );
   end loop;
 end
 $$;

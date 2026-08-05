@@ -33,6 +33,8 @@ const validEnvironment = {
   DEPLOYMENT_REGION: "south-america-west",
   VITE_RELEASE_ID: "sha256-0123456789abcdef",
   PRODUCTION_READINESS_MONITOR_ENABLED: "true",
+  VITE_PILOT_CAPABILITIES:
+    "dashboard,portfolio,clients,operations,analytics",
 } satisfies NodeJS.ProcessEnv;
 
 describe("validatePilotConfiguration", () => {
@@ -74,6 +76,8 @@ describe("validatePilotConfiguration", () => {
               token: "provider-token-1234",
             },
           }),
+          VITE_PILOT_CAPABILITIES:
+            "dashboard,portfolio,clients,operations,analytics,messages",
         },
         { requireWhatsApp: true },
       ),
@@ -85,9 +89,28 @@ describe("validatePilotConfiguration", () => {
       requireWhatsApp: true,
     });
     expect(issues.map((issue) => issue.variable)).toEqual([
+      "VITE_PILOT_CAPABILITIES",
       "META_VERIFY_TOKEN",
       "META_APP_SECRET",
       "MESSAGE_PROVIDER_CREDENTIALS",
     ]);
+  });
+
+  it("exige un alcance explícito y rechaza capacidades desconocidas", () => {
+    expect(
+      validatePilotConfiguration({
+        ...validEnvironment,
+        VITE_PILOT_CAPABILITIES: "",
+      }).map((issue) => issue.variable),
+    ).toContain("VITE_PILOT_CAPABILITIES");
+    expect(
+      validatePilotConfiguration({
+        ...validEnvironment,
+        VITE_PILOT_CAPABILITIES: "dashboard,unknown",
+      })[0],
+    ).toEqual({
+      variable: "VITE_PILOT_CAPABILITIES",
+      message: "contiene capacidades desconocidas: unknown",
+    });
   });
 });

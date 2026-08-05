@@ -4,11 +4,11 @@ import {
   BarChart3,
   CheckCircle2,
   ChevronDown,
-  LogOut,
-  Menu,
+  Eye,
+  EyeOff,
   MoreHorizontal,
-  Plus,
-  Search,
+  PanelLeftClose,
+  PanelLeftOpen,
   ShieldCheck,
   Sparkles,
   Zap,
@@ -20,6 +20,8 @@ import {
 } from "../../../app/navigation";
 import type { ViewName } from "../../../app/view";
 
+export { Topbar } from "./WorkspaceTopbar";
+
 export function Sidebar({
   view,
   setView,
@@ -29,7 +31,12 @@ export function Sidebar({
   organizationName,
   userName,
   userRole,
+  brandName = "CobraClaro",
+  brandLogo,
   navigationItems = enabledNavigation,
+  collapsed = false,
+  onToggleCollapsed,
+  favoriteViews = [],
 }: {
   view: ViewName;
   setView: (view: ViewName) => void;
@@ -39,23 +46,36 @@ export function Sidebar({
   organizationName: string;
   userName: string;
   userRole: string;
+  brandName?: string;
+  brandLogo?: string;
   navigationItems?: NavigationItem[];
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
+  favoriteViews?: ViewName[];
 }) {
-  const sidebarNavigationGroups = navigationGroupsFor(navigationItems);
+  const favoriteItems = favoriteViews.map((id) => navigationItems.find((item) => item.id === id))
+    .filter((item): item is NavigationItem => Boolean(item && item.showInSidebar !== false));
+  const favoriteIds = new Set(favoriteItems.map((item) => item.id));
+  const sidebarNavigationGroups = [
+    ...(favoriteItems.length ? [{ id: "favorites", label: "FAVORITOS", items: favoriteItems }] : []),
+    ...navigationGroupsFor(navigationItems.filter((item) => !favoriteIds.has(item.id))),
+  ];
   return (
     <>
       {open && <button className="mobile-overlay" onClick={close} />}
-      <aside className={`sidebar ${open ? "is-open" : ""}`}>
+      <aside className={`sidebar ${open ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`}>
         <div className="brand">
-          <div className="brand-mark">
-            <span />
-            <span />
-            <span />
-          </div>
-          <span>
-            CobraClaro
-            <small>Cobranza inteligente</small>
+          {brandLogo ? <img className="brand-logo" src={brandLogo} alt="" /> :
+            <div className="brand-mark"><span /><span /><span /></div>}
+          <span className="brand-copy">
+            {brandName}
+            <small>Inteligencia de cobranza</small>
           </span>
+          {onToggleCollapsed && <button className="sidebar-collapse" type="button"
+            aria-label={collapsed ? "Expandir navegación" : "Contraer navegación"}
+            aria-pressed={collapsed} onClick={onToggleCollapsed}>
+            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          </button>}
         </div>
 
         <div className="company-switcher">
@@ -67,7 +87,7 @@ export function Sidebar({
               .join("")
               .toLocaleUpperCase()}
           </div>
-          <div>
+          <div className="company-copy">
             <strong>{organizationName}</strong>
             <small>Plan {planName}</small>
           </div>
@@ -88,7 +108,7 @@ export function Sidebar({
                   }}
                 >
                   <item.icon size={19} strokeWidth={1.8} />
-                  {item.label}
+                  <span className="nav-item-label">{item.label}</span>
                   {item.id === "messages" && <span className="nav-badge">4</span>}
                 </button>
               ))}
@@ -106,15 +126,16 @@ export function Sidebar({
         </div>
 
         <div className="sidebar-user">
-          <div className="user-avatar">
+          <div className="user-avatar sidebar-user-avatar">
             {userName
               .split(/\s+/u)
               .slice(0, 2)
               .map((part) => part[0])
               .join("")
               .toLocaleUpperCase()}
+            <span className="user-presence" aria-hidden="true" />
           </div>
-          <div>
+          <div className="sidebar-user-copy">
             <strong>{userName}</strong>
             <small>{userRole}</small>
           </div>
@@ -122,68 +143,6 @@ export function Sidebar({
         </div>
       </aside>
     </>
-  );
-}
-
-export function Topbar({
-  openMenu,
-  onNewInvoice,
-  onLogout,
-  search,
-  onSearch,
-  contextLabel,
-}: {
-  openMenu: () => void;
-  onNewInvoice: () => void;
-  onLogout: () => void;
-  search: string;
-  onSearch: (value: string) => void;
-  contextLabel?: string;
-}) {
-  return (
-    <header className="topbar">
-      <div className="topbar-context">
-        <button
-          className="icon-button menu-button"
-          onClick={openMenu}
-          aria-label="Abrir menú"
-        >
-          <Menu size={22} />
-        </button>
-        <div>
-          <span>Espacio de trabajo</span>
-          <strong>{contextLabel ?? "Resumen"}</strong>
-        </div>
-      </div>
-      <div className="top-search">
-        <Search size={18} />
-        <input
-          value={search}
-          onChange={(event) => onSearch(event.target.value)}
-          placeholder="Buscar cliente, RUC o factura..."
-          aria-label="Buscar cliente, RUC o factura"
-        />
-        <kbd>⌘ K</kbd>
-      </div>
-      <div className="top-actions">
-        <div className="workspace-status" aria-label="Sistema operativo">
-          <span />
-          Operativo
-        </div>
-        <button
-          className="icon-button help-button"
-          onClick={onLogout}
-          title="Cerrar sesión"
-          aria-label="Cerrar sesión"
-        >
-          <LogOut size={19} />
-        </button>
-        <button className="primary-button" onClick={onNewInvoice}>
-          <Plus size={18} />
-          Nueva factura
-        </button>
-      </div>
-    </header>
   );
 }
 
@@ -202,6 +161,7 @@ export function LoginScreen({
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
+  const [showPassword, setShowPassword] = useState(false);
   return (
     <main className="login-page">
       <section className="login-showcase">
@@ -310,13 +270,23 @@ export function LoginScreen({
             />
           </label>
           <label>
-            Contraseña
-            <input
-              required
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
+            <span>Contraseña</span>
+            <div className="password-input">
+              <input
+                required
+                aria-label="Contraseña"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
           </label>
           {(error ?? initialError) && (
             <div className="import-result warning">

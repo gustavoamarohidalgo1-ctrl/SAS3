@@ -34,6 +34,11 @@ configuración recomendada para validar el núcleo es
 navegación y rutas disponibles; no concede permisos ni sustituye los
 entitlements del servidor.
 
+En configuración productiva la lista debe declararse explícitamente: una
+omisión habilitaría accidentalmente toda la superficie incluida en el build.
+`check:pilot-config` rechaza listas vacías o capacidades desconocidas. Si
+WhatsApp forma parte del piloto, la lista también debe incluir `messages`.
+
 Los snapshots del runtime demo dejan de cargarse después de 30 días y la
 interfaz advierte que no admite información personal o financiera real. La
 copia vencida no se destruye automáticamente, para evitar pérdida silenciosa y
@@ -50,12 +55,22 @@ permitir recuperación manual durante soporte.
 7. Completar un ensayo de rollback y restauración.
 8. Revisar consentimiento, privacidad y retención con asesoría local.
 
+La revisión del punto 8 ahora tiene una puerta ejecutable. El checklist y las
+fuentes oficiales están en [`LEGAL_READINESS_PERU.md`](LEGAL_READINESS_PERU.md),
+la decisión vive en `config/pilot-legal-readiness.json` y
+`npm run check:legal-readiness` falla mientras falte una aprobación vigente.
+
 Antes del despliegue, `npm run check:pilot-config` valida de una sola vez el
 modo productivo, URLs HTTPS, región, identificador inmutable, secreto del
 worker y monitor operativo. Si WhatsApp forma parte del alcance del piloto,
 `npm run check:whatsapp-config` añade la verificación del webhook y de las
 credenciales del proveedor. Los comandos solo informan nombres de variables;
 nunca imprimen secretos.
+
+`npm run check:whatsapp-sandbox` consulta el número de Meta y, si se declaró
+`WHATSAPP_WEBHOOK_URL`, verifica su challenge. No envía mensajes salvo que el
+operador establezca explícitamente `WHATSAPP_SANDBOX_SEND=true`, un destinatario
+sintético y una plantilla aprobada.
 
 La configuración incluye una lista de habilitación responsable y un diagnóstico
 acotado de runtime, región, release y conectividad. Sus marcas son
@@ -71,6 +86,21 @@ Antes de incorporar datos autorizados:
    `npm run test:e2e`;
 5. simular el flujo sin mensajes, pagos o documentos reales;
 6. registrar evidencia externa solo cuando exista en el entorno real.
+
+Los agregadores prepiloto evitan listas manuales divergentes:
+
+- `verify:pilot:local`: configuración, aprobación legal, fuente, E2E,
+  accesibilidad, proveedores y artefacto;
+- `verify:pilot:connected`: migraciones idempotentes, RLS, suites SQL y E2E
+  contra un tenant Supabase desechable;
+- `verify:pilot:whatsapp`: configuración y sandbox real de Meta;
+- `verify:pilot:continuity`: restauración en una base vacía
+  `cobraclaro_restore_*` y contrato de atestación DR;
+- `verify:pilot:observability`: contrato de sondas regionales, señal de
+  activación del tenant y evaluación agregada de confiabilidad.
+
+Los tres últimos requieren infraestructura o credenciales reales y no se
+pueden sustituir por un resultado local simulado.
 
 La bandeja tributaria consulta `tax_document_page_v1` en grupos de veinte. El
 RPC deriva la organización desde el JWT, ordena por `created_at/id`, limita cada

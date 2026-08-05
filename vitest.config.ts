@@ -5,6 +5,7 @@ export default defineConfig({
     exclude: [
       "e2e/**",
       "e2e-integration/**",
+      "e2e-visual/**",
       "node_modules/**",
       "dist/**",
     ],
@@ -26,10 +27,10 @@ export default defineConfig({
         "src/main.tsx",
       ],
       thresholds: {
-        statements: 45.7,
-        branches: 45.5,
-        functions: 45.5,
-        lines: 47.1,
+        statements: 63,
+        branches: 59,
+        functions: 66,
+        lines: 64,
         "src/domain/**": {
           statements: 85,
           branches: 75,
@@ -49,10 +50,10 @@ export default defineConfig({
           lines: 88,
         },
         "src/features/**": {
-          statements: 37,
-          branches: 30,
-          functions: 32,
-          lines: 37,
+          statements: 65,
+          branches: 52,
+          functions: 62,
+          lines: 65,
         },
       },
     },

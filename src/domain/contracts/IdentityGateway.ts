@@ -22,6 +22,7 @@ export interface IdentityGateway {
   getCurrentIdentity(): Promise<AuthIdentity | null>;
   signIn(email: string, password: string): Promise<AuthIdentity>;
   signOut(): Promise<void>;
+  terminateOtherSessions?(): Promise<void>;
   onAuthChange(listener: (identity: AuthIdentity | null) => void): () => void;
   getMfaStatus(): Promise<MfaStatus>;
   beginTotpEnrollment(friendlyName: string): Promise<TotpEnrollment>;

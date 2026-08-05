@@ -7,6 +7,7 @@ import type {
   Invoice,
   Payment,
   PaymentPromise,
+  PaymentMethod,
 } from "../../domain/models";
 import type {
   PortfolioSummary,
@@ -29,6 +30,9 @@ export function PortfolioView({
   onStatus,
   onPayment,
   onPromise,
+  onBulkPayment,
+  payments,
+  promises,
   portfolioSummary,
   portfolioWindow,
   invoicePage,
@@ -49,6 +53,11 @@ export function PortfolioView({
   onStatus: (value: InvoiceFilter) => void;
   onPayment: (invoiceId: string) => void;
   onPromise: (invoiceId: string) => void;
+  onBulkPayment?: (
+    invoiceIds: string[],
+    method: PaymentMethod,
+    reference: string,
+  ) => Promise<void>;
   portfolioSummary: PortfolioSummary;
   portfolioWindow: PortfolioWindow;
   invoicePage: InvoicePage | null;
@@ -61,6 +70,15 @@ export function PortfolioView({
   const [pageIndex, setPageIndex] = useState(0);
   const [pageError, setPageError] = useState<string>();
   const pageSize = 50;
+  const healthScore = portfolioSummary.portfolio > 0
+    ? Math.max(
+        0,
+        Math.round(
+          100 -
+            (portfolioSummary.overdueAmount / portfolioSummary.portfolio) * 100,
+        ),
+      )
+    : 100;
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -127,23 +145,28 @@ export function PortfolioView({
   return (
     <>
       <div className="portfolio-summary">
-        <div>
-          <Gauge size={20} />
+        <div className="portfolio-health-card">
+          <span className="portfolio-summary-icon"><Gauge size={20} /></span>
           <span>Índice de salud</span>
-          <strong>76/100</strong>
+          <strong>{healthScore}/100</strong>
+          <progress
+            aria-label="Índice de salud de cartera"
+            max={100}
+            value={healthScore}
+          />
         </div>
         <div>
-          <CircleDollarSign size={20} />
+          <span className="portfolio-summary-icon"><CircleDollarSign size={20} /></span>
           <span>Por cobrar</span>
           <strong>{formatMoney(portfolioSummary.portfolio, portfolioSummary.currency)}</strong>
         </div>
         <div>
-          <Clock3 size={20} />
+          <span className="portfolio-summary-icon warning"><Clock3 size={20} /></span>
           <span>Vencido</span>
           <strong>{formatMoney(portfolioSummary.overdueAmount, portfolioSummary.currency)}</strong>
         </div>
         <div>
-          <CreditCard size={20} />
+          <span className="portfolio-summary-icon promise"><CreditCard size={20} /></span>
           <span>Con promesa</span>
           <strong>{portfolioSummary.activePromiseCount}</strong>
         </div>
@@ -161,6 +184,9 @@ export function PortfolioView({
         locale={locale}
         taxIdLabel={taxIdLabel}
         portfolioWindow={invoicePage ? undefined : portfolioWindow}
+        onBulkPayment={onBulkPayment}
+        payments={payments}
+        promises={promises}
       />
       <div className="portfolio-pagination" aria-live="polite">
         <span>

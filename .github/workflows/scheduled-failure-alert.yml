@@ -20,6 +20,8 @@ on:
       - Regional production SLO probes
       - Target scale gate
       - Canary seed validation
+      - Pilot activation health check
+      - WhatsApp sandbox health
     types: [completed]
 
 permissions:

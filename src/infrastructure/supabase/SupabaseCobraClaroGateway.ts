@@ -40,10 +40,9 @@ import { loadSupabaseWorkspaceSearch } from "./loadSupabaseWorkspaceSearch";
 import { loadSupabaseTaxDocumentPage } from "./loadSupabaseTaxDocumentPage";
 import { loadSupabaseClientActivityPage } from "./loadSupabaseClientActivityPage";
 import { loadSupabaseActivationFunnel } from "./loadSupabaseActivationFunnel";
+import { mapOperationalHealth } from "./mapOperationalHealth";
 const { openInvoices: OPEN_INVOICE_LIMIT, recentPaidInvoices: RECENT_PAID_INVOICE_LIMIT, recentPayments: RECENT_PAYMENT_LIMIT, activePromises: ACTIVE_PROMISE_LIMIT, recentEvaluations: RECENT_EVALUATION_LIMIT } = limits;
-export class SupabaseCobraClaroGateway
-  implements CobraClaroGateway, WorkspaceQueryGateway
-{
+export class SupabaseCobraClaroGateway implements CobraClaroGateway, WorkspaceQueryGateway {
   constructor(private readonly client: SupabaseClient) {}
   loadCommercialWorkspace = () => loadSupabaseCommercialWorkspace(this.client);
   searchWorkspace = (query: string) =>
@@ -210,7 +209,7 @@ export class SupabaseCobraClaroGateway
 
   async loadWorkspace(): Promise<WorkspaceData> {
     const [taxDocuments, bankMovements, portfolio, summary, clientSummary,
-      weeklyValue, operations] = await Promise.all([
+      weeklyValue, health, operations] = await Promise.all([
       this.client
         .from("tax_documents_staging")
         .select(
@@ -231,6 +230,7 @@ export class SupabaseCobraClaroGateway
       this.client.rpc("portfolio_summary"),
       this.client.rpc("client_risk_summary"),
       this.client.rpc("weekly_value_report"),
+      this.client.rpc("workspace_operational_health"),
       loadSupabaseOperations(this.client),
     ]);
 
@@ -238,7 +238,8 @@ export class SupabaseCobraClaroGateway
       taxDocuments.error ??
       bankMovements.error ??
       summary.error ??
-      clientSummary.error;
+      clientSummary.error ??
+      health.error;
     throwIfSupabaseError(
       failure ?? weeklyValue.error,
       "No se pudo cargar el resumen autoritativo.",
@@ -270,6 +271,7 @@ export class SupabaseCobraClaroGateway
           portfolio.window.openTruncated ||
           portfolioSummary.openInvoiceCount > portfolio.snapshot.invoices.length,
       },
+      operationalHealth: mapOperationalHealth(health.data),
       taxDocuments: (taxDocuments.data ?? []).map(
         (row): StagedTaxDocument => ({
           id: row.id,

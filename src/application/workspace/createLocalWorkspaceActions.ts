@@ -8,16 +8,16 @@ import { importInvoicesCsv } from "../../services/csvImport";
 import { authorize } from "../../modules/identity/domain/permissions";
 import { createInvoice as executeCreateInvoice } from "../../modules/invoicing/application/createInvoice";
 import { importInvoices as executeImportInvoices } from "../../modules/invoicing/application/importInvoices";
-import { registerPayment as executeRegisterPayment } from "../../modules/payments/application/registerPayment";
-import { registerPromise as executeRegisterPromise } from "../../modules/collections/application/registerPromise";
 import { recordCreditEvaluation } from "../../modules/credit/application/recordCreditEvaluation";
 import { riskForClient } from "../../domain/portfolio";
 import type { CobraClaroStore } from "../providers/CobraClaroContext";
+import { createLocalPaymentActions } from "./createLocalPaymentActions";
 
 export type LocalWorkspaceActions = Pick<
   CobraClaroStore,
   | "createInvoice"
   | "registerPayment"
+  | "registerBulkPayments"
   | "registerPromise"
   | "addEvaluation"
   | "importCsv"
@@ -68,7 +68,11 @@ export function createLocalWorkspaceActions({
       updateState,
       createId,
     });
+  const paymentActions = createLocalPaymentActions({
+    user, state, updateState, createId, now,
+  });
   return {
+    ...paymentActions,
     saveClient: async (...args) => (await loadClientActions()).saveClient(...args),
     archiveClient: async (...args) =>
       (await loadClientActions()).archiveClient(...args),
@@ -82,42 +86,6 @@ export function createLocalWorkspaceActions({
           issuedAt: todayForTimeZone(region.timezone),
           occurredAt: now().toISOString(),
           invoice,
-        }),
-      );
-    },
-    async registerPayment(invoiceId, amount, method, reference) {
-      authorize(user, "payment:register");
-      const invoice = state.invoices.find((item) => item.id === invoiceId);
-      if (!invoice) throw new Error("La factura no existe.");
-      updateState((current) =>
-        executeRegisterPayment(current, {
-          commandId: createId(),
-          eventId: createId(),
-          paymentId: `pay-${createId()}`,
-          invoiceId,
-          amount,
-          currency: invoice.currency,
-          method,
-          reference,
-          occurredAt: now().toISOString(),
-        }),
-      );
-    },
-    async registerPromise(invoiceId, promisedFor, promisedAmount, note) {
-      authorize(user, "promise:register");
-      const invoice = state.invoices.find((item) => item.id === invoiceId);
-      if (!invoice) throw new Error("La factura no existe.");
-      updateState((current) =>
-        executeRegisterPromise(current, {
-          commandId: createId(),
-          eventId: createId(),
-          promiseId: `promise-${createId()}`,
-          invoiceId,
-          promisedFor,
-          promisedAmount,
-          currency: invoice.currency,
-          note,
-          occurredAt: now().toISOString(),
         }),
       );
     },

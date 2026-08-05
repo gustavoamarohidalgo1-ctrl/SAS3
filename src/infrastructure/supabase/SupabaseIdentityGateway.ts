@@ -41,6 +41,11 @@ export class SupabaseIdentityGateway implements IdentityGateway {
     if (error) throw error;
   }
 
+  async terminateOtherSessions(): Promise<void> {
+    const { error } = await this.client.auth.signOut({ scope: "others" });
+    if (error) throw error;
+  }
+
   onAuthChange(listener: (identity: AuthIdentity | null) => void): () => void {
     const { data } = this.client.auth.onAuthStateChange((_event, session) => {
       listener(identityFromSession(session));

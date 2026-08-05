@@ -38,7 +38,11 @@ async function purgeRetentionEvidence(
     if (result.error) throw result.error;
     deleted[procedure] = Number(result.data ?? 0);
   }
-  return deleted;
+  const financialArchive = await supabase.rpc("archive_expired_financial_events", {
+    cutoff: new Date().toISOString(),
+  });
+  if (financialArchive.error) throw financialArchive.error;
+  return { ...deleted, archivedFinancialEvents: Number(financialArchive.data ?? 0) };
 }
 
 Deno.serve(async (request) => {
@@ -73,6 +77,7 @@ Deno.serve(async (request) => {
         deleted.purge_tenant_isolation_evidence,
       deletedRegionalAnalytics: deleted.purge_regional_analytics,
       deletedEphemera: deleted.purge_operational_ephemera,
+      archivedFinancialEvents: deleted.archivedFinancialEvents,
     };
     logEvent("info", "retention_worker.completed", {
       requestId,

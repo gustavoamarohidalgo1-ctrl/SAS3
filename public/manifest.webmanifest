@@ -3,10 +3,18 @@
   "short_name": "CobraClaro",
   "description": "Control de crédito y cobranza para distribuidores.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
+  "categories": ["business", "finance", "productivity"],
   "background_color": "#f5f6f1",
   "theme_color": "#102c2a",
   "lang": "es-PE",
+  "shortcuts": [
+    { "name": "Resumen", "short_name": "Resumen", "url": "/resumen", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Cartera", "short_name": "Cartera", "url": "/cartera", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Clientes", "short_name": "Clientes", "url": "/clientes", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ],
   "icons": [
     {
       "src": "/icon.svg",

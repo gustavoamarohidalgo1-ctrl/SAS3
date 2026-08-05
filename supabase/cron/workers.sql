@@ -27,7 +27,14 @@ begin
     'process-tax-sync',
     'process-collection-automation',
     'process-retention',
-    'process-regional-analytics'
+    'process-regional-analytics',
+    'process-payment-refunds',
+    'anchor-financial-audit',
+    'process-payment-settlements',
+    'probe-financial-providers',
+    'process-financial-exports',
+    'maintain-financial-storage',
+    'process-platform-automation'
   ) then
     raise exception 'Worker de plataforma no permitido.';
   end if;
@@ -71,7 +78,14 @@ where jobname in (
   'cobraclaro-tax-sync',
   'cobraclaro-collection-automation',
   'cobraclaro-retention',
-  'cobraclaro-regional-analytics'
+  'cobraclaro-regional-analytics',
+  'cobraclaro-payment-refunds',
+  'cobraclaro-financial-audit-anchor',
+  'cobraclaro-payment-settlements',
+  'cobraclaro-financial-provider-probes',
+  'cobraclaro-financial-exports',
+  'cobraclaro-financial-storage',
+  'cobraclaro-platform-automation'
 );
 
 -- Cada minuto: el dispatcher del Outbox alerta cuando el evento o mensaje más
@@ -123,4 +137,54 @@ select cron.schedule(
   'cobraclaro-regional-analytics',
   '35 4 * * *',
   $$select private.invoke_platform_worker('process-regional-analytics');$$
+);
+-- Cada minuto: las devoluciones ya aprobadas se reclaman por estado y la
+-- pasarela recibe una clave idempotente por solicitud.
+select cron.schedule(
+  'cobraclaro-payment-refunds',
+  '* * * * *',
+  $$select private.invoke_platform_worker('process-payment-refunds');$$
+);
+-- Cada hora: publica la punta de cada cadena financiera y captura la ventana
+-- SLO. La falta de configuración externa produce un fallo visible, no un
+-- anclaje local presentado como externo.
+select cron.schedule(
+  'cobraclaro-financial-audit-anchor',
+  '7 * * * *',
+  $$select private.invoke_platform_worker('anchor-financial-audit');$$
+);
+-- Cada 5 minutos: importa liquidaciones incrementales y deja trazabilidad de
+-- comisiones, impuestos y diferencias antes del cierre contable.
+select cron.schedule(
+  'cobraclaro-payment-settlements',
+  '*/5 * * * *',
+  $$select private.invoke_platform_worker('process-payment-settlements');$$
+);
+-- Cada 5 minutos: detecta indisponibilidad antes de que llegue el usuario y
+-- alimenta el circuit breaker compartido por cobros y devoluciones.
+select cron.schedule(
+  'cobraclaro-financial-provider-probes',
+  '2-59/5 * * * *',
+  $$select private.invoke_platform_worker('probe-financial-providers');$$
+);
+-- Cada minuto: reclama exportaciones con lease; los reintentos son seguros
+-- porque el artefacto se identifica por el id inmutable del trabajo.
+select cron.schedule(
+  'cobraclaro-financial-exports',
+  '* * * * *',
+  $$select private.invoke_platform_worker('process-financial-exports');$$
+);
+-- Diario 02:45 UTC: crea particiones con dos años de anticipación y procesa
+-- solicitudes de archivo fuera de la hora de mayor tráfico.
+select cron.schedule(
+  'cobraclaro-financial-storage',
+  '45 2 * * *',
+  $$select private.invoke_platform_worker('maintain-financial-storage');$$
+);
+-- Cada minuto: ejecuta backtests acotados, reportes vencidos, expiración de
+-- accesos temporales y entregas externas con lease y backoff.
+select cron.schedule(
+  'cobraclaro-platform-automation',
+  '* * * * *',
+  $$select private.invoke_platform_worker('process-platform-automation');$$
 );

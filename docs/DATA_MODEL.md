@@ -3,22 +3,22 @@
 <!-- GENERADO — no editar. Regenerar con: npm run generate:data-model -->
 
 Fuente de verdad: `supabase/migrations/` aplicada en orden lexicográfico
-(46 migraciones; baseline verificada contra `manifest.json`).
+(54 migraciones; baseline verificada contra `manifest.json`).
 La agrupación por área es heurística a partir del nombre de la tabla; ante
 una duda, la migración que crea la tabla es la referencia autoritativa.
 
-Resumen: 70 tablas (53 públicas,
-17 privadas) y 53 políticas RLS.
+Resumen: 179 tablas (162 públicas,
+17 privadas) y 161 políticas RLS.
 
 | Área | Tablas | Políticas RLS |
 | --- | ---: | ---: |
 | Banca e integraciones tributarias | 6 | 6 |
-| Suscripciones y planes | 6 | 4 |
+| Suscripciones y planes | 8 | 6 |
 | Mensajería y consentimiento | 5 | 6 |
-| Tenencia e identidad | 4 | 4 |
-| Operación comercial | 3 | 2 |
-| Plataforma y evidencia operativa | 30 | 12 |
-| Cartera, clientes y cobranza | 16 | 19 |
+| Tenencia e identidad | 8 | 8 |
+| Operación comercial | 6 | 5 |
+| Plataforma y evidencia operativa | 111 | 93 |
+| Cartera, clientes y cobranza | 35 | 37 |
 
 ## Banca e integraciones tributarias
 
@@ -67,10 +67,6 @@ RLS habilitada · 1 política
 | `ignored_reason` | `text` |
 | `created_at` | `timestamptz` |
 | `updated_at` | `timestamptz` |
-| `on` | `delete restrict` |
-| `on` | `delete restrict` |
-| `on` | `delete restrict` |
-| `on` | `delete restrict` |
 
 ### `public.bank_sync_jobs`
 
@@ -94,7 +90,6 @@ RLS habilitada · 1 política
 | `created_by` | `uuid` |
 | `created_at` | `timestamptz` |
 | `completed_at` | `timestamptz` |
-| `on` | `delete restrict` |
 
 ### `public.tax_connections`
 
@@ -140,8 +135,6 @@ RLS habilitada · 1 política
 | `rejection_reason` | `text` |
 | `created_at` | `timestamptz` |
 | `updated_at` | `timestamptz` |
-| `on` | `delete cascade` |
-| `on` | `delete restrict` |
 
 ### `public.tax_sync_jobs`
 
@@ -165,7 +158,6 @@ RLS habilitada · 1 política
 | `created_by` | `uuid` |
 | `created_at` | `timestamptz` |
 | `completed_at` | `timestamptz` |
-| `on` | `delete restrict` |
 
 ## Suscripciones y planes
 
@@ -192,6 +184,41 @@ RLS no habilitada
 | `provider_customer_id` | `text` |
 | `provider_subscription_id` | `text` |
 | `updated_at` | `timestamptz` |
+
+### `public.governed_webhook_subscriptions`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `name` | `text` |
+| `credential_reference` | `text` |
+| `endpoint_reference` | `text` |
+| `event_types` | `text[]` |
+| `signing_key_reference` | `text` |
+| `status` | `text` |
+| `consecutive_failures` | `integer` |
+| `last_delivery_at` | `timestamptz` |
+| `created_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
+### `public.push_subscription_references`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `profile_id` | `uuid` |
+| `provider_reference` | `text` |
+| `endpoint_hash` | `text` |
+| `device_label` | `text` |
+| `status` | `text` |
+| `last_confirmed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
 
 ### `public.subscription_plan_catalog`
 
@@ -251,7 +278,6 @@ RLS habilitada · 1 política
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `client_id` | `uuid` |
 | `channel` | `text` |
 | `granted` | `boolean` |
@@ -296,7 +322,6 @@ RLS habilitada · 1 política
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `name` | `text` |
 | `language` | `text` |
 | `category` | `text` |
@@ -315,7 +340,6 @@ RLS habilitada · 1 política
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `provider_key` | `text` |
 | `external_id` | `text` |
 | `name` | `text` |
@@ -341,6 +365,40 @@ RLS habilitada · 2 políticas
 
 ## Tenencia e identidad
 
+### `public.accessibility_preference_profiles`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `organization_id` | `uuid` |
+| `profile_id` | `uuid` |
+| `mode` | `text` |
+| `font_scale` | `smallint` |
+| `high_contrast` | `boolean` |
+| `reduced_motion` | `boolean` |
+| `enhanced_focus` | `boolean` |
+| `dyslexia_friendly` | `boolean` |
+| `screen_reader_optimization` | `boolean` |
+| `updated_at` | `timestamptz` |
+
+### `public.country_capability_profiles`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `country_code` | `text` |
+| `version` | `integer` |
+| `configuration` | `jsonb` |
+| `legal_evidence_reference` | `text` |
+| `status` | `text` |
+| `requested_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
 ### `public.country_packs`
 
 RLS habilitada · 1 política
@@ -359,6 +417,23 @@ RLS habilitada · 1 política
 | `config` | `jsonb` |
 | `created_at` | `timestamptz` |
 
+### `public.fiscal_calendar_profiles`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `name` | `text` |
+| `starts_month` | `smallint` |
+| `close_day` | `smallint` |
+| `timezone` | `text` |
+| `currency` | `text` |
+| `status` | `text` |
+| `created_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
 ### `public.organization_invitations`
 
 RLS habilitada · 1 política
@@ -367,7 +442,6 @@ RLS habilitada · 1 política
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `email` | `text` |
 | `role` | `public.member_role` |
 | `token_hash` | `text` |
@@ -407,6 +481,21 @@ RLS habilitada · 1 política
 | `role` | `public.member_role` |
 | `created_at` | `timestamptz` |
 
+### `public.role_workspace_profiles`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `role_key` | `text` |
+| `capabilities` | `jsonb` |
+| `default_capability` | `text` |
+| `layout` | `jsonb` |
+| `created_by` | `uuid` |
+| `updated_at` | `timestamptz` |
+
 ## Operación comercial
 
 ### `public.sales_orders`
@@ -417,7 +506,6 @@ RLS habilitada · 0 políticas
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `client_id` | `uuid` |
 | `salesperson_id` | `uuid` |
 | `number` | `text` |
@@ -430,7 +518,63 @@ RLS habilitada · 0 políticas
 | `created_by` | `uuid` |
 | `created_at` | `timestamptz` |
 | `updated_at` | `timestamptz` |
-| `on` | `delete restrict` |
+
+### `public.strategic_alerts`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `alert_type` | `text` |
+| `severity` | `text` |
+| `entity_type` | `text` |
+| `entity_id` | `uuid` |
+| `title` | `text` |
+| `detail` | `text` |
+| `deduplication_key` | `text` |
+| `status` | `text` |
+| `detected_at` | `timestamptz` |
+| `acknowledged_by` | `uuid` |
+| `acknowledged_at` | `timestamptz` |
+| `resolved_at` | `timestamptz` |
+
+### `public.strategic_case_events`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `case_id` | `uuid` |
+| `event_type` | `text` |
+| `detail` | `jsonb` |
+| `actor_id` | `uuid` |
+| `provider_reference` | `text` |
+| `occurred_at` | `timestamptz` |
+
+### `public.strategic_case_files`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `client_id` | `uuid` |
+| `case_type` | `text` |
+| `title` | `text` |
+| `status` | `text` |
+| `risk_score` | `smallint` |
+| `participants` | `jsonb` |
+| `evidence_links` | `jsonb` |
+| `assigned_to` | `uuid` |
+| `sla_due_at` | `timestamptz` |
+| `created_by` | `uuid` |
+| `created_at` | `timestamptz` |
+| `updated_at` | `timestamptz` |
 
 ### `public.strategic_goals`
 
@@ -738,6 +882,78 @@ RLS no habilitada
 | `value_bucket` | `numeric` |
 | `sample_count` | `bigint` |
 
+### `public.accessibility_audit_runs`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `route` | `text` |
+| `standard` | `text` |
+| `assistive_technology` | `text` |
+| `environment` | `text` |
+| `release_id` | `text` |
+| `status` | `text` |
+| `violations` | `jsonb` |
+| `evidence_reference` | `text` |
+| `evidence_sha256` | `text` |
+| `requested_by` | `uuid` |
+| `completed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.accounting_close_tasks`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `period_id` | `uuid` |
+| `task_key` | `text` |
+| `title` | `text` |
+| `blocking` | `boolean` |
+| `status` | `text` |
+| `evidence_reference` | `text` |
+| `completed_by` | `uuid` |
+| `completed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.accounting_period_reopen_requests`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `period_id` | `uuid` |
+| `reason` | `text` |
+| `status` | `text` |
+| `requested_by` | `uuid` |
+| `decided_by` | `uuid` |
+| `decided_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.accounting_periods`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `starts_on` | `date` |
+| `ends_on` | `date` |
+| `status` | `text` |
+| `ledger_root_hash` | `text` |
+| `closed_by` | `uuid` |
+| `closed_at` | `timestamptz` |
+| `reopened_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
 ### `public.activation_events_daily`
 
 RLS habilitada · 1 política
@@ -745,7 +961,6 @@ RLS habilitada · 1 política
 | Columna | Tipo |
 | --- | --- |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `day` | `date` |
 | `event_name` | `text` |
 | `capability` | `text` |
@@ -775,6 +990,20 @@ RLS habilitada · 1 política
 | `created_at` | `timestamptz` |
 | `updated_at` | `timestamptz` |
 
+### `public.audit_chain_anchors`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `chain_sequence` | `bigint` |
+| `root_hash` | `text` |
+| `external_reference` | `text` |
+| `anchored_by` | `uuid` |
+| `anchored_at` | `timestamptz` |
+
 ### `public.audit_events`
 
 RLS habilitada · 1 política
@@ -790,6 +1019,331 @@ RLS habilitada · 1 política
 | `metadata` | `jsonb` |
 | `created_at` | `timestamptz` |
 
+### `public.automation_decision_explanations`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `decision_type` | `text` |
+| `entity_type` | `text` |
+| `entity_id` | `uuid` |
+| `recommendation` | `text` |
+| `evidence` | `jsonb` |
+| `policy_references` | `text[]` |
+| `model_version` | `text` |
+| `confidence` | `numeric(6,5)` |
+| `human_review_required` | `boolean` |
+| `reviewed_by` | `uuid` |
+| `reviewed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.capability_activation_runs`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `capability_key` | `text` |
+| `provider_key` | `text` |
+| `environment` | `text` |
+| `checklist` | `jsonb` |
+| `required_evidence` | `jsonb` |
+| `status` | `text` |
+| `credential_reference` | `text` |
+| `requested_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `evidence_reference` | `text` |
+| `evidence_sha256` | `text` |
+| `created_at` | `timestamptz` |
+| `updated_at` | `timestamptz` |
+
+### `public.chargeback_evidence`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `chargeback_id` | `uuid` |
+| `evidence_type` | `text` |
+| `object_path` | `text` |
+| `sha256` | `text` |
+| `submitted_to_provider_at` | `timestamptz` |
+| `created_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
+### `public.cold_storage_batches`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `data_class` | `text` |
+| `range_started_on` | `date` |
+| `range_ended_on` | `date` |
+| `reason` | `text` |
+| `status` | `text` |
+| `object_reference` | `text` |
+| `manifest_sha256` | `text` |
+| `requested_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
+### `public.communication_artifacts`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `client_id` | `uuid` |
+| `case_id` | `uuid` |
+| `artifact_type` | `text` |
+| `provider_reference` | `text` |
+| `redacted_summary` | `text` |
+| `object_reference` | `text` |
+| `artifact_sha256` | `text` |
+| `consent_reference` | `text` |
+| `status` | `text` |
+| `occurred_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.communication_connector_references`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `connector_type` | `text` |
+| `provider_key` | `text` |
+| `provider_reference` | `text` |
+| `credential_reference` | `text` |
+| `capabilities` | `text[]` |
+| `status` | `text` |
+| `created_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
+### `public.communication_quality_reviews`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `artifact_id` | `uuid` |
+| `clarity_score` | `smallint` |
+| `tone_score` | `smallint` |
+| `compliance_score` | `smallint` |
+| `findings` | `jsonb` |
+| `human_review_required` | `boolean` |
+| `reviewed_by` | `uuid` |
+| `reviewed_at` | `timestamptz` |
+| `model_version` | `text` |
+| `created_at` | `timestamptz` |
+
+### `public.conditional_access_policies`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `name` | `text` |
+| `allowed_countries` | `text[]` |
+| `denied_countries` | `text[]` |
+| `minimum_device_trust` | `text` |
+| `require_aal2` | `boolean` |
+| `risk_threshold` | `smallint` |
+| `status` | `text` |
+| `created_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
+### `public.contact_guardrail_policies`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `organization_id` | `uuid` |
+| `max_contacts_per_seven_days` | `smallint` |
+| `cooldown_hours` | `smallint` |
+| `quiet_hours_start` | `time` |
+| `quiet_hours_end` | `time` |
+| `respect_disputes` | `boolean` |
+| `respect_vulnerability` | `boolean` |
+| `preferred_channel_learning` | `boolean` |
+| `updated_by` | `uuid` |
+| `updated_at` | `timestamptz` |
+
+### `public.customer_experience_feedback`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `client_id` | `uuid` |
+| `interaction_reference` | `text` |
+| `score` | `smallint` |
+| `friction_reasons` | `text[]` |
+| `comment` | `text` |
+| `channel` | `text` |
+| `created_at` | `timestamptz` |
+
+### `public.data_classification_policies`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `name` | `text` |
+| `entity_types` | `text[]` |
+| `classification` | `text` |
+| `detection_rules` | `jsonb` |
+| `handling_rules` | `jsonb` |
+| `status` | `text` |
+| `updated_by` | `uuid` |
+| `updated_at` | `timestamptz` |
+
+### `public.data_intelligence_records`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `record_type` | `text` |
+| `entity_type` | `text` |
+| `entity_reference` | `text` |
+| `payload` | `jsonb` |
+| `quality_score` | `numeric(6,5)` |
+| `status` | `text` |
+| `source` | `text` |
+| `generated_at` | `timestamptz` |
+| `reviewed_by` | `uuid` |
+| `reviewed_at` | `timestamptz` |
+
+### `public.data_quality_issues`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `issue_type` | `text` |
+| `entity_type` | `text` |
+| `entity_reference_hash` | `text` |
+| `field_name` | `text` |
+| `severity` | `text` |
+| `evidence` | `jsonb` |
+| `status` | `text` |
+| `assigned_to` | `uuid` |
+| `detected_at` | `timestamptz` |
+| `resolved_at` | `timestamptz` |
+
+### `public.dead_letter_events`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `source` | `text` |
+| `source_event_id` | `text` |
+| `payload` | `jsonb` |
+| `attempts` | `integer` |
+| `last_error` | `text` |
+| `status` | `text` |
+| `created_at` | `timestamptz` |
+| `resolved_at` | `timestamptz` |
+
+### `public.decision_recommendations`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `entity_type` | `text` |
+| `entity_id` | `uuid` |
+| `recommendation_type` | `text` |
+| `recommendation` | `jsonb` |
+| `evidence` | `jsonb` |
+| `confidence` | `numeric(6,5)` |
+| `policy_references` | `text[]` |
+| `status` | `text` |
+| `model_version` | `text` |
+| `human_review_required` | `boolean` |
+| `generated_at` | `timestamptz` |
+| `reviewed_by` | `uuid` |
+| `reviewed_at` | `timestamptz` |
+
+### `public.enterprise_identity_connections`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `provider_type` | `text` |
+| `provider_reference` | `text` |
+| `verified_domains` | `text[]` |
+| `provisioning_mode` | `text` |
+| `status` | `text` |
+| `metadata_sha256` | `text` |
+| `created_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
+### `public.enterprise_session_references`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `profile_id` | `uuid` |
+| `provider_session_reference` | `text` |
+| `device_hash` | `text` |
+| `country_code` | `text` |
+| `risk_score` | `smallint` |
+| `status` | `text` |
+| `last_seen_at` | `timestamptz` |
+| `revoked_at` | `timestamptz` |
+
+### `public.erp_account_mappings`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `organization_id` | `uuid` |
+| `erp_key` | `text` |
+| `ledger_account_code` | `text` |
+| `external_account_code` | `text` |
+| `updated_at` | `timestamptz` |
+
 ### `public.event_metrics_hourly`
 
 RLS habilitada · 0 políticas
@@ -802,6 +1356,38 @@ RLS habilitada · 0 políticas
 | `event_version` | `integer` |
 | `event_count` | `bigint` |
 | `updated_at` | `timestamptz` |
+
+### `public.extension_installations`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `extension_key` | `text` |
+| `version` | `text` |
+| `manifest_reference` | `text` |
+| `manifest_sha256` | `text` |
+| `permissions` | `text[]` |
+| `status` | `text` |
+| `installed_by` | `uuid` |
+| `installed_at` | `timestamptz` |
+
+### `public.feature_flag_lifecycle`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `organization_id` | `uuid` |
+| `flag_key` | `text` |
+| `owner_id` | `uuid` |
+| `success_metric` | `text` |
+| `expires_at` | `timestamptz` |
+| `review_status` | `text` |
+| `reviewed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
 
 ### `public.feature_flags`
 
@@ -816,6 +1402,305 @@ RLS habilitada · 1 política
 | `config` | `jsonb` |
 | `starts_at` | `timestamptz` |
 | `ends_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.field_sync_batches`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `device_reference_hash` | `text` |
+| `assigned_to` | `uuid` |
+| `operation_count` | `integer` |
+| `payload_reference` | `text` |
+| `payload_sha256` | `text` |
+| `status` | `text` |
+| `conflict_summary` | `jsonb` |
+| `uploaded_at` | `timestamptz` |
+| `applied_at` | `timestamptz` |
+
+### `public.financial_adjustment_requests`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `adjustment_type` | `text` |
+| `entity_type` | `text` |
+| `entity_id` | `uuid` |
+| `amount` | `numeric(18,4)` |
+| `currency` | `text` |
+| `exchange_rate` | `numeric(18,8)` |
+| `reason` | `text` |
+| `status` | `text` |
+| `requested_by` | `uuid` |
+| `decided_by` | `uuid` |
+| `decided_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.financial_approval_requests`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `operation` | `text` |
+| `payload` | `jsonb` |
+| `payload_hash` | `text` |
+| `amount` | `numeric(18, 4)` |
+| `currency` | `text` |
+| `rationale` | `text` |
+| `status` | `text` |
+| `idempotency_key` | `text` |
+| `requested_by` | `uuid` |
+| `decided_by` | `uuid` |
+| `decision_note` | `text` |
+| `decided_at` | `timestamptz` |
+| `consumed_at` | `timestamptz` |
+| `expires_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.financial_archive_requests`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `requested_from` | `timestamptz` |
+| `requested_to` | `timestamptz` |
+| `reason` | `text` |
+| `status` | `text` |
+| `result_count` | `bigint` |
+| `requested_by` | `uuid` |
+| `created_at` | `timestamptz` |
+| `expires_at` | `timestamptz` |
+
+### `public.financial_authenticators`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `profile_id` | `uuid` |
+| `kind` | `text` |
+| `credential_id_hash` | `text` |
+| `provider_reference` | `text` |
+| `display_name` | `text` |
+| `last_used_at` | `timestamptz` |
+| `revoked_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.financial_evidence_exports`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `period_id` | `uuid` |
+| `requested_by` | `uuid` |
+| `artifact_path` | `text` |
+| `artifact_payload` | `text` |
+| `artifact_sha256` | `text` |
+| `signature_reference` | `text` |
+| `last_error` | `text` |
+| `locked_at` | `timestamptz` |
+| `locked_by` | `text` |
+| `attempts` | `integer` |
+| `status` | `text` |
+| `created_at` | `timestamptz` |
+| `completed_at` | `timestamptz` |
+
+### `public.financial_export_jobs`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `erp_key` | `text` |
+| `period_id` | `uuid` |
+| `status` | `text` |
+| `artifact_payload` | `text` |
+| `artifact_sha256` | `text` |
+| `last_error` | `text` |
+| `locked_at` | `timestamptz` |
+| `locked_by` | `text` |
+| `attempts` | `integer` |
+| `requested_by` | `uuid` |
+| `created_at` | `timestamptz` |
+| `completed_at` | `timestamptz` |
+
+### `public.financial_incidents`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `incident_type` | `text` |
+| `severity` | `text` |
+| `status` | `text` |
+| `summary` | `text` |
+| `timeline` | `jsonb` |
+| `assigned_to` | `uuid` |
+| `detected_at` | `timestamptz` |
+| `resolved_at` | `timestamptz` |
+
+### `public.financial_policy_rules`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `name` | `text` |
+| `operation` | `text` |
+| `role` | `public.member_role` |
+| `currency` | `text` |
+| `amount_limit` | `numeric(18,4)` |
+| `allowed_weekdays` | `smallint[]` |
+| `starts_at` | `time` |
+| `ends_at` | `time` |
+| `require_aal2` | `boolean` |
+| `require_distinct_approver` | `boolean` |
+| `enabled` | `boolean` |
+| `version` | `integer` |
+| `created_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
+### `public.financial_query_plan_evidence`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `query_name` | `text` |
+| `plan_sha256` | `text` |
+| `execution_ms` | `numeric(12,3)` |
+| `rows_examined` | `bigint` |
+| `sequential_scan` | `boolean` |
+| `recorded_at` | `timestamptz` |
+
+### `public.financial_retention_policies`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `organization_id` | `uuid` |
+| `provider_event_days` | `integer` |
+| `receipt_days` | `integer` |
+| `audit_days` | `integer` |
+| `legal_hold` | `boolean` |
+| `updated_at` | `timestamptz` |
+
+### `public.financial_session_risk_events`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `profile_id` | `uuid` |
+| `session_fingerprint_hash` | `text` |
+| `risk_score` | `smallint` |
+| `decision` | `text` |
+| `reasons` | `text[]` |
+| `evaluated_at` | `timestamptz` |
+
+### `public.financial_slo_windows`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `window_started_at` | `timestamptz` |
+| `window_ended_at` | `timestamptz` |
+| `intents_created` | `bigint` |
+| `intents_confirmed` | `bigint` |
+| `webhooks_received` | `bigint` |
+| `webhooks_rejected` | `bigint` |
+| `confirmation_p95_ms` | `integer` |
+| `reconciliation_p95_ms` | `integer` |
+| `created_at` | `timestamptz` |
+
+### `public.financial_strategy_records`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `record_type` | `text` |
+| `entity_type` | `text` |
+| `entity_id` | `uuid` |
+| `amount` | `numeric(18,4)` |
+| `currency` | `text` |
+| `configuration` | `jsonb` |
+| `status` | `text` |
+| `requested_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `effective_from` | `timestamptz` |
+| `effective_to` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.financial_synthetic_probes`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `provider_key` | `text` |
+| `probe_type` | `text` |
+| `status` | `text` |
+| `latency_ms` | `integer` |
+| `error_code` | `text` |
+| `checked_at` | `timestamptz` |
+
+### `public.governed_bulk_operations`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `operation_type` | `text` |
+| `target_type` | `text` |
+| `target_filter` | `jsonb` |
+| `preview_count` | `integer` |
+| `preview_amount` | `numeric(18,4)` |
+| `preview_sha256` | `text` |
+| `status` | `text` |
+| `requested_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `idempotency_key` | `text` |
+| `undo_until` | `timestamptz` |
+| `applied_at` | `timestamptz` |
 | `created_at` | `timestamptz` |
 
 ### `public.idempotency_keys`
@@ -834,6 +1719,304 @@ RLS habilitada · 0 políticas
 | `locked_at` | `timestamptz` |
 | `completed_at` | `timestamptz` |
 | `expires_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.identity_provisioning_events`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `connection_id` | `uuid` |
+| `external_event_id` | `text` |
+| `operation` | `text` |
+| `subject_hash` | `text` |
+| `status` | `text` |
+| `detail` | `jsonb` |
+| `occurred_at` | `timestamptz` |
+
+### `public.incident_timeline_events`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `incident_id` | `uuid` |
+| `event_type` | `text` |
+| `detail` | `jsonb` |
+| `actor_id` | `uuid` |
+| `evidence_reference` | `text` |
+| `occurred_at` | `timestamptz` |
+
+### `public.integration_approval_requests`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `name` | `text` |
+| `provider_key` | `text` |
+| `environment` | `text` |
+| `capabilities` | `text[]` |
+| `status` | `text` |
+| `requested_by` | `uuid` |
+| `decided_by` | `uuid` |
+| `decision_note` | `text` |
+| `decided_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.integration_delivery_endpoints`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `approval_request_id` | `uuid` |
+| `provider_key` | `text` |
+| `credential_reference` | `text` |
+| `subscribed_events` | `text[]` |
+| `status` | `text` |
+| `consecutive_failures` | `integer` |
+| `last_success_at` | `timestamptz` |
+| `last_failure_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.integration_delivery_jobs`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `endpoint_id` | `uuid` |
+| `event_type` | `text` |
+| `idempotency_key` | `text` |
+| `payload` | `jsonb` |
+| `payload_sha256` | `text` |
+| `status` | `text` |
+| `attempts` | `integer` |
+| `available_at` | `timestamptz` |
+| `locked_at` | `timestamptz` |
+| `response_status` | `integer` |
+| `last_error` | `text` |
+| `delivered_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.integration_marketplace_installations`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `integration_key` | `text` |
+| `version` | `text` |
+| `publisher_reference` | `text` |
+| `manifest_reference` | `text` |
+| `manifest_sha256` | `text` |
+| `permissions` | `text[]` |
+| `certification_profile` | `jsonb` |
+| `status` | `text` |
+| `requested_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
+### `public.just_in_time_access_requests`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `requested_by` | `uuid` |
+| `requested_permission` | `text` |
+| `reason` | `text` |
+| `duration_minutes` | `integer` |
+| `status` | `text` |
+| `decided_by` | `uuid` |
+| `decided_at` | `timestamptz` |
+| `expires_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.ledger_accounts`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `code` | `text` |
+| `name` | `text` |
+| `account_type` | `text` |
+| `currency` | `text` |
+| `created_at` | `timestamptz` |
+
+### `public.ledger_entries`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `transaction_id` | `uuid` |
+| `account_id` | `uuid` |
+| `direction` | `text` |
+| `amount` | `numeric(18,4)` |
+| `currency` | `text` |
+| `created_at` | `timestamptz` |
+
+### `public.ledger_transactions`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `source_type` | `text` |
+| `source_id` | `uuid` |
+| `description` | `text` |
+| `occurred_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.liquidity_forecast_scenarios`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `name` | `text` |
+| `base_currency` | `text` |
+| `horizon_started_on` | `date` |
+| `horizon_ended_on` | `date` |
+| `assumptions` | `jsonb` |
+| `status` | `text` |
+| `forecast` | `jsonb` |
+| `lower_bound` | `numeric(18,4)` |
+| `expected_amount` | `numeric(18,4)` |
+| `upper_bound` | `numeric(18,4)` |
+| `confidence` | `numeric(6,5)` |
+| `requested_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `generated_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.metric_catalog_entries`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `metric_key` | `text` |
+| `name` | `text` |
+| `definition` | `text` |
+| `formula` | `text` |
+| `owner_id` | `uuid` |
+| `grain` | `text` |
+| `dimensions` | `text[]` |
+| `quality_status` | `text` |
+| `updated_at` | `timestamptz` |
+
+### `public.model_governance_reviews`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `model_key` | `text` |
+| `model_version` | `text` |
+| `review_type` | `text` |
+| `metrics` | `jsonb` |
+| `thresholds` | `jsonb` |
+| `findings` | `jsonb` |
+| `status` | `text` |
+| `requested_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `evidence_reference` | `text` |
+| `created_at` | `timestamptz` |
+
+### `public.notification_delivery_preferences`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `organization_id` | `uuid` |
+| `profile_id` | `uuid` |
+| `channels` | `text[]` |
+| `event_types` | `text[]` |
+| `quiet_hours_start` | `time` |
+| `quiet_hours_end` | `time` |
+| `timezone` | `text` |
+| `updated_at` | `timestamptz` |
+
+### `public.operational_work_items`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `source_type` | `text` |
+| `source_key` | `text` |
+| `title` | `text` |
+| `detail` | `text` |
+| `priority` | `text` |
+| `status` | `text` |
+| `assigned_to` | `uuid` |
+| `sla_due_at` | `timestamptz` |
+| `completed_at` | `timestamptz` |
+| `outcome` | `text` |
+| `version` | `integer` |
+| `created_at` | `timestamptz` |
+| `updated_at` | `timestamptz` |
+
+### `public.organization_key_versions`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `key_purpose` | `text` |
+| `kms_key_reference` | `text` |
+| `version` | `integer` |
+| `status` | `text` |
+| `activated_at` | `timestamptz` |
+| `retired_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.organization_role_permissions`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `organization_id` | `uuid` |
+| `role` | `public.member_role` |
+| `permission` | `text` |
+| `enabled` | `boolean` |
 | `created_at` | `timestamptz` |
 
 ### `public.outbox_consumers`
@@ -887,6 +2070,85 @@ RLS habilitada · 0 políticas
 | `attempts` | `integer` |
 | `last_error` | `text` |
 
+### `public.policy_design_versions`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `policy_key` | `text` |
+| `version` | `integer` |
+| `policy_type` | `text` |
+| `visual_definition` | `jsonb` |
+| `compiled_definition` | `jsonb` |
+| `simulation_id` | `uuid` |
+| `status` | `text` |
+| `created_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `created_at` | `timestamptz` |
+| `published_at` | `timestamptz` |
+
+### `public.policy_simulation_runs`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `policy_type` | `text` |
+| `policy_key` | `text` |
+| `proposed_configuration` | `jsonb` |
+| `sample_started_on` | `date` |
+| `sample_ended_on` | `date` |
+| `status` | `text` |
+| `metrics` | `jsonb` |
+| `findings` | `jsonb` |
+| `requested_by` | `uuid` |
+| `completed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.portal_evidence_submissions`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `client_id` | `uuid` |
+| `invoice_id` | `uuid` |
+| `evidence_type` | `text` |
+| `object_reference` | `text` |
+| `sha256` | `text` |
+| `status` | `text` |
+| `reviewed_by` | `uuid` |
+| `reviewed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.portal_payment_plan_requests`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `client_id` | `uuid` |
+| `invoice_ids` | `uuid[]` |
+| `installment_count` | `smallint` |
+| `first_due_on` | `date` |
+| `total_amount` | `numeric(18,4)` |
+| `currency` | `text` |
+| `note` | `text` |
+| `idempotency_key` | `text` |
+| `status` | `text` |
+| `reviewed_by` | `uuid` |
+| `reviewed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
 ### `public.portal_rate_limits`
 
 RLS habilitada · 0 políticas
@@ -905,14 +2167,30 @@ RLS habilitada · 1 política
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `client_id` | `uuid` |
 | `payment_link_id` | `uuid` |
-| `on` | `delete cascade` |
 | `session_hash` | `text` |
 | `expires_at` | `timestamptz` |
 | `last_accessed_at` | `timestamptz` |
 | `revoked_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.portfolio_intelligence_snapshots`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `snapshot_on` | `date` |
+| `analysis_type` | `text` |
+| `segment_key` | `text` |
+| `sample_size` | `integer` |
+| `metrics` | `jsonb` |
+| `suppressed` | `boolean` |
+| `explanation` | `text` |
+| `model_version` | `text` |
 | `created_at` | `timestamptz` |
 
 ### `public.privacy_incidents`
@@ -923,7 +2201,6 @@ RLS habilitada · 1 política
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `detected_by` | `uuid` |
 | `detected_at` | `timestamptz` |
 | `notification_due_at` | `timestamptz` |
@@ -944,12 +2221,191 @@ RLS habilitada · 1 política
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `requested_by` | `uuid` |
 | `request_type` | `text` |
 | `status` | `text` |
 | `due_at` | `timestamptz` |
 | `completed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.privacy_security_controls`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `control_type` | `text` |
+| `target_type` | `text` |
+| `target_reference` | `text` |
+| `configuration` | `jsonb` |
+| `status` | `text` |
+| `requested_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `expires_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.product_evolution_records`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `record_type` | `text` |
+| `record_key` | `text` |
+| `configuration` | `jsonb` |
+| `status` | `text` |
+| `scheduled_at` | `timestamptz` |
+| `evidence_reference` | `text` |
+| `evidence_sha256` | `text` |
+| `created_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
+### `public.production_validation_runs`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `validation_type` | `text` |
+| `environment` | `text` |
+| `status` | `text` |
+| `release_id` | `text` |
+| `evidence_reference` | `text` |
+| `evidence_sha256` | `text` |
+| `metrics` | `jsonb` |
+| `started_at` | `timestamptz` |
+| `completed_at` | `timestamptz` |
+| `recorded_at` | `timestamptz` |
+
+### `public.profitability_snapshots`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `period_started_on` | `date` |
+| `period_ended_on` | `date` |
+| `dimension_type` | `text` |
+| `dimension_key` | `text` |
+| `currency` | `text` |
+| `recovered_amount` | `numeric(18,4)` |
+| `direct_cost` | `numeric(18,4)` |
+| `allocated_cost` | `numeric(18,4)` |
+| `contribution_amount` | `numeric(18,4)` |
+| `source_references` | `jsonb` |
+| `evidence_sha256` | `text` |
+| `created_at` | `timestamptz` |
+
+### `public.protected_export_requests`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `export_type` | `text` |
+| `filters` | `jsonb` |
+| `classification` | `text` |
+| `watermark` | `text` |
+| `requested_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `status` | `text` |
+| `artifact_reference` | `text` |
+| `artifact_sha256` | `text` |
+| `expires_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.provider_certification_runs`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `provider_key` | `text` |
+| `environment` | `text` |
+| `status` | `text` |
+| `checks` | `jsonb` |
+| `artifact_sha256` | `text` |
+| `executed_at` | `timestamptz` |
+
+### `public.provider_circuit_breakers`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `organization_id` | `uuid` |
+| `provider_key` | `text` |
+| `state` | `text` |
+| `consecutive_failures` | `integer` |
+| `opened_at` | `timestamptz` |
+| `retry_after` | `timestamptz` |
+| `last_success_at` | `timestamptz` |
+| `last_failure_at` | `timestamptz` |
+| `last_error_code` | `text` |
+| `updated_at` | `timestamptz` |
+
+### `public.provider_secret_rotations`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `provider_key` | `text` |
+| `active_version` | `text` |
+| `previous_version` | `text` |
+| `overlap_ends_at` | `timestamptz` |
+| `status` | `text` |
+| `updated_at` | `timestamptz` |
+
+### `public.relationship_graph_edges`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `from_type` | `text` |
+| `from_key_hash` | `text` |
+| `to_type` | `text` |
+| `to_key_hash` | `text` |
+| `relation_type` | `text` |
+| `confidence` | `numeric(6,5)` |
+| `source_references` | `jsonb` |
+| `status` | `text` |
+| `reviewed_by` | `uuid` |
+| `reviewed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.retention_policy_versions`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `version` | `integer` |
+| `status` | `text` |
+| `category_days` | `jsonb` |
+| `legal_basis` | `text` |
+| `requested_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `activated_at` | `timestamptz` |
 | `created_at` | `timestamptz` |
 
 ### `public.retention_runs`
@@ -973,6 +2429,42 @@ RLS habilitada · 1 política
 | `started_at` | `timestamptz` |
 | `completed_at` | `timestamptz` |
 
+### `public.saved_workspace_views`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `owner_id` | `uuid` |
+| `name` | `text` |
+| `capability` | `text` |
+| `query` | `jsonb` |
+| `shared` | `boolean` |
+| `created_at` | `timestamptz` |
+| `updated_at` | `timestamptz` |
+
+### `public.scheduled_operational_reports`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `name` | `text` |
+| `report_type` | `text` |
+| `recurrence` | `text` |
+| `delivery_reference` | `text` |
+| `status` | `text` |
+| `next_run_at` | `timestamptz` |
+| `last_run_at` | `timestamptz` |
+| `last_artifact_sha256` | `text` |
+| `last_error` | `text` |
+| `created_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
 ### `public.secure_documents`
 
 RLS habilitada · 2 políticas
@@ -981,7 +2473,6 @@ RLS habilitada · 2 políticas
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `client_id` | `uuid` |
 | `invoice_id` | `uuid` |
 | `kind` | `text` |
@@ -992,6 +2483,109 @@ RLS habilitada · 2 políticas
 | `created_by` | `uuid` |
 | `created_at` | `timestamptz` |
 
+### `public.security_operations_records`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `record_type` | `text` |
+| `severity` | `text` |
+| `title` | `text` |
+| `details` | `jsonb` |
+| `status` | `text` |
+| `assigned_to` | `uuid` |
+| `evidence_reference` | `text` |
+| `detected_at` | `timestamptz` |
+| `resolved_at` | `timestamptz` |
+
+### `public.synthetic_journey_runs`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `journey_key` | `text` |
+| `environment` | `text` |
+| `status` | `text` |
+| `release_id` | `text` |
+| `observations` | `jsonb` |
+| `duration_ms` | `integer` |
+| `started_at` | `timestamptz` |
+| `completed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.tenant_cost_snapshots`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `period_started_on` | `date` |
+| `period_ended_on` | `date` |
+| `currency` | `text` |
+| `cost_categories` | `jsonb` |
+| `usage_metrics` | `jsonb` |
+| `source` | `text` |
+| `recorded_at` | `timestamptz` |
+
+### `public.trusted_device_references`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `profile_id` | `uuid` |
+| `device_fingerprint_hash` | `text` |
+| `provider_reference` | `text` |
+| `display_name` | `text` |
+| `trust_level` | `text` |
+| `last_seen_at` | `timestamptz` |
+| `revoked_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.user_presence_leases`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `organization_id` | `uuid` |
+| `profile_id` | `uuid` |
+| `capability` | `text` |
+| `entity_type` | `text` |
+| `entity_id` | `uuid` |
+| `lease_id` | `uuid` |
+| `expires_at` | `timestamptz` |
+| `updated_at` | `timestamptz` |
+
+### `public.workforce_operation_plans`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `plan_type` | `text` |
+| `name` | `text` |
+| `segment_key` | `text` |
+| `period_started_on` | `date` |
+| `period_ended_on` | `date` |
+| `configuration` | `jsonb` |
+| `status` | `text` |
+| `created_by` | `uuid` |
+| `approved_by` | `uuid` |
+| `created_at` | `timestamptz` |
+
 ### `public.workspace_notification_states`
 
 RLS habilitada · 2 políticas
@@ -999,7 +2593,6 @@ RLS habilitada · 2 políticas
 | Columna | Tipo |
 | --- | --- |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `user_id` | `uuid` |
 | `notification_key` | `text` |
 | `read_at` | `timestamptz` |
@@ -1016,9 +2609,7 @@ RLS no habilitada
 | Columna | Tipo |
 | --- | --- |
 | `job_id` | `uuid` |
-| `on` | `delete cascade` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `currency` | `text` |
 | `payload` | `jsonb` |
 | `created_at` | `timestamptz` |
@@ -1048,7 +2639,6 @@ RLS habilitada · 0 políticas
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `client_id` | `uuid` |
 | `event_type` | `text` |
 | `entity_type` | `text` |
@@ -1099,6 +2689,60 @@ RLS habilitada · 3 políticas
 | `updated_at` | `timestamptz` |
 | `deleted_at` | `timestamptz` |
 
+### `public.collection_model_monitoring_windows`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `model_version_id` | `uuid` |
+| `window_started_at` | `timestamptz` |
+| `window_ended_at` | `timestamptz` |
+| `sample_size` | `integer` |
+| `performance_score` | `numeric(8,5)` |
+| `drift_score` | `numeric(8,5)` |
+| `status` | `text` |
+| `metrics` | `jsonb` |
+| `created_at` | `timestamptz` |
+
+### `public.collection_model_versions`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `model_key` | `text` |
+| `version` | `integer` |
+| `role` | `text` |
+| `explanation_schema` | `jsonb` |
+| `artifact_reference` | `text` |
+| `artifact_sha256` | `text` |
+| `approved_by` | `uuid` |
+| `activated_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.collection_rule_versions`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `rule_id` | `uuid` |
+| `version` | `integer` |
+| `configuration` | `jsonb` |
+| `status` | `text` |
+| `created_by` | `uuid` |
+| `reviewed_by` | `uuid` |
+| `review_note` | `text` |
+| `reviewed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
 ### `public.collection_rules`
 
 RLS habilitada · 2 políticas
@@ -1113,6 +2757,64 @@ RLS habilitada · 2 políticas
 | `template_name` | `text` |
 | `active` | `boolean` |
 | `require_human_approval` | `boolean` |
+| `created_at` | `timestamptz` |
+
+### `public.collection_strategy_assignments`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `experiment_id` | `uuid` |
+| `client_id` | `uuid` |
+| `variant_key` | `text` |
+| `assignment_hash` | `text` |
+| `assigned_at` | `timestamptz` |
+| `outcome` | `jsonb` |
+| `measured_at` | `timestamptz` |
+
+### `public.collection_strategy_backtests`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `name` | `text` |
+| `configuration` | `jsonb` |
+| `status` | `text` |
+| `sample_started_on` | `date` |
+| `sample_ended_on` | `date` |
+| `metrics` | `jsonb` |
+| `artifact_sha256` | `text` |
+| `locked_at` | `timestamptz` |
+| `attempts` | `integer` |
+| `last_error` | `text` |
+| `requested_by` | `uuid` |
+| `completed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.collection_strategy_experiments`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `name` | `text` |
+| `hypothesis` | `text` |
+| `variants` | `jsonb` |
+| `primary_metric` | `text` |
+| `allocation_percent` | `smallint` |
+| `status` | `text` |
+| `starts_at` | `timestamptz` |
+| `ends_at` | `timestamptz` |
+| `approved_by` | `uuid` |
+| `created_by` | `uuid` |
 | `created_at` | `timestamptz` |
 
 ### `public.collection_tasks`
@@ -1149,7 +2851,25 @@ RLS habilitada · 1 política
 | `rationale` | `text` |
 | `decided_by` | `uuid` |
 | `created_at` | `timestamptz` |
-| `on` | `delete restrict` |
+
+### `public.field_collection_visits`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `client_id` | `uuid` |
+| `case_id` | `uuid` |
+| `assigned_to` | `uuid` |
+| `scheduled_at` | `timestamptz` |
+| `status` | `text` |
+| `location_grid` | `text` |
+| `evidence_reference` | `text` |
+| `evidence_sha256` | `text` |
+| `outcome` | `text` |
+| `created_at` | `timestamptz` |
 
 ### `public.invoice_disputes`
 
@@ -1189,7 +2909,58 @@ RLS habilitada · 1 política
 | `created_at` | `timestamptz` |
 | `updated_at` | `timestamptz` |
 | `deleted_at` | `timestamptz` |
-| `on` | `delete restrict` |
+
+### `public.payment_chargebacks`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `payment_intent_id` | `uuid` |
+| `provider_case_id` | `text` |
+| `amount` | `numeric(18,4)` |
+| `currency` | `text` |
+| `status` | `text` |
+| `evidence_due_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+| `updated_at` | `timestamptz` |
+
+### `public.payment_financial_adjustments`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `settlement_line_id` | `uuid` |
+| `adjustment_type` | `text` |
+| `amount` | `numeric(18,4)` |
+| `currency` | `text` |
+| `created_at` | `timestamptz` |
+
+### `public.payment_intents`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `payment_link_id` | `uuid` |
+| `invoice_id` | `uuid` |
+| `provider_key` | `text` |
+| `provider_intent_id` | `text` |
+| `checkout_url` | `text` |
+| `idempotency_key` | `text` |
+| `amount` | `numeric(18, 4)` |
+| `currency` | `text` |
+| `status` | `text` |
+| `expires_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+| `updated_at` | `timestamptz` |
 
 ### `public.payment_links`
 
@@ -1221,7 +2992,73 @@ RLS habilitada · 1 política
 | `kept` | `boolean` |
 | `created_by` | `uuid` |
 | `created_at` | `timestamptz` |
-| `on` | `delete cascade` |
+
+### `public.payment_provider_events`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `bigint` |
+| `organization_id` | `uuid` |
+| `provider_key` | `text` |
+| `provider_event_id` | `text` |
+| `payment_intent_id` | `uuid` |
+| `event_type` | `text` |
+| `payload_sha256` | `text` |
+| `signature_valid` | `boolean` |
+| `received_at` | `timestamptz` |
+
+### `public.payment_receipts`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `payment_intent_id` | `uuid` |
+| `provider_receipt_id` | `text` |
+| `document_path` | `text` |
+| `issued_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.payment_reconciliation_exceptions`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `payment_intent_id` | `uuid` |
+| `exception_type` | `text` |
+| `details` | `jsonb` |
+| `status` | `text` |
+| `resolved_by` | `uuid` |
+| `resolution_note` | `text` |
+| `detected_at` | `timestamptz` |
+| `resolved_at` | `timestamptz` |
+
+### `public.payment_refunds`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `payment_id` | `uuid` |
+| `amount` | `numeric(18,4)` |
+| `currency` | `text` |
+| `reason` | `text` |
+| `status` | `text` |
+| `requested_by` | `uuid` |
+| `decided_by` | `uuid` |
+| `provider_refund_id` | `text` |
+| `decided_at` | `timestamptz` |
+| `completed_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
 
 ### `public.payment_reversals`
 
@@ -1231,7 +3068,6 @@ RLS habilitada · 1 política
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `payment_id` | `uuid` |
 | `invoice_id` | `uuid` |
 | `currency` | `text` |
@@ -1239,6 +3075,57 @@ RLS habilitada · 1 política
 | `reason` | `text` |
 | `created_by` | `uuid` |
 | `created_at` | `timestamptz` |
+
+### `public.payment_settlement_lines`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `settlement_id` | `uuid` |
+| `payment_intent_id` | `uuid` |
+| `provider_transaction_id` | `text` |
+| `gross_amount` | `numeric(18,4)` |
+| `fee_amount` | `numeric(18,4)` |
+| `tax_amount` | `numeric(18,4)` |
+| `net_amount` | `numeric(18,4)` |
+| `currency` | `text` |
+| `match_status` | `text` |
+| `created_at` | `timestamptz` |
+
+### `public.payment_settlements`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `provider_key` | `text` |
+| `provider_settlement_id` | `text` |
+| `currency` | `text` |
+| `gross_amount` | `numeric(18,4)` |
+| `fee_amount` | `numeric(18,4)` |
+| `tax_amount` | `numeric(18,4)` |
+| `net_amount` | `numeric(18,4)` |
+| `settled_at` | `timestamptz` |
+| `status` | `text` |
+| `payload_sha256` | `text` |
+| `reconciled_by` | `uuid` |
+| `reconciled_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.payment_status_transitions`
+
+RLS no habilitada
+
+| Columna | Tipo |
+| --- | --- |
+| `from_status` | `text` |
+| `to_status` | `text` |
+| `terminal` | `boolean` |
 
 ### `public.payments`
 
@@ -1257,7 +3144,6 @@ RLS habilitada · 1 política
 | `reference` | `text` |
 | `created_by` | `uuid` |
 | `created_at` | `timestamptz` |
-| `on` | `delete restrict` |
 
 ### `public.portfolio_import_job_errors`
 
@@ -1267,9 +3153,7 @@ RLS habilitada · 1 política
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `job_id` | `uuid` |
-| `on` | `delete cascade` |
 | `row_number` | `integer` |
 | `code` | `text` |
 | `detail` | `text` |
@@ -1283,7 +3167,6 @@ RLS habilitada · 0 políticas
 | --- | --- |
 | `id` | `uuid` |
 | `organization_id` | `uuid` |
-| `on` | `delete cascade` |
 | `file_name` | `text` |
 | `status` | `text` |
 | `total_rows` | `integer` |
@@ -1300,3 +3183,38 @@ RLS habilitada · 0 políticas
 | `created_by` | `uuid` |
 | `created_at` | `timestamptz` |
 | `updated_at` | `timestamptz` |
+
+### `public.provider_payment_method_tokens`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `client_id` | `uuid` |
+| `provider_key` | `text` |
+| `provider_token_reference` | `text` |
+| `display_label` | `text` |
+| `expires_on` | `date` |
+| `revoked_at` | `timestamptz` |
+| `created_at` | `timestamptz` |
+
+### `public.unidentified_payment_cases`
+
+RLS habilitada · 1 política
+
+| Columna | Tipo |
+| --- | --- |
+| `id` | `uuid` |
+| `organization_id` | `uuid` |
+| `external_reference` | `text` |
+| `amount` | `numeric(18,4)` |
+| `currency` | `text` |
+| `received_at` | `timestamptz` |
+| `source` | `text` |
+| `candidate_matches` | `jsonb` |
+| `status` | `text` |
+| `resolved_payment_id` | `uuid` |
+| `assigned_to` | `uuid` |
+| `created_at` | `timestamptz` |

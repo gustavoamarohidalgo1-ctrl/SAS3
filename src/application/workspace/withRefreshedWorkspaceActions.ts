@@ -8,6 +8,7 @@ type RefreshedWorkspaceActions = Pick<
   CobraClaroStore,
   | "createInvoice"
   | "registerPayment"
+  | "registerBulkPayments"
   | "registerPromise"
   | "reviewTaxDocument"
   | "reviewBankMovement"
@@ -28,6 +29,8 @@ export function withRefreshedWorkspaceActions(
       refreshAfter(() => actions.createInvoice(...args)),
     registerPayment: (...args) =>
       refreshAfter(() => actions.registerPayment(...args)),
+    registerBulkPayments: (...args) =>
+      refreshAfter(() => actions.registerBulkPayments(...args)),
     registerPromise: (...args) =>
       refreshAfter(() => actions.registerPromise(...args)),
     reviewTaxDocument: (...args) =>

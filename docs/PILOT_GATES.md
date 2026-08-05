@@ -39,21 +39,21 @@ posterior, con `continue-on-error: true` y nombre con el sufijo
 `(informational)`, ejecuta `verify:connected:extended` con el mismo entorno
 del job.
 
-`verify:connected:core` (blocking, 14 suites), en este orden:
+`verify:connected:core` (blocking, 15 suites), en este orden:
 
 - `test:db`, `test:collection-operations`, `test:customer-lifecycle`,
   `test:client-activity`, `test:tax-document-pagination`,
   `test:commercial-operations`, `test:api-clients`, `test:subscriptions`,
   `test:entitlements`, `test:messaging-provider`, `test:administrator-mfa`,
   `test:deployment-region`, `test:organization-provisioning`,
-  `test:tenant-isolation-readiness`.
+  `test:tenant-isolation-readiness`, `test:tenant-derivation-policies`.
 
-`verify:connected:extended` (informational durante el piloto, 7 suites), en
+`verify:connected:extended` (informational durante el piloto, 8 suites), en
 este orden:
 
 - `test:slo`, `test:dr`, `test:release`, `test:production-readiness`,
   `test:infrastructure-readiness`, `test:provider-credential-evidence`,
-  `test:regional-analytics`.
+  `test:regional-analytics`, `test:activation-funnel`.
 
 El agregador `verify:connected` ejecuta `test:migrations`,
 `verify:connected:core` y `verify:connected:extended`, en ese orden.
@@ -132,6 +132,8 @@ secretos, runners y orden) está detallada en
 | `production-readiness.yml` | Programado (cada 15 min) y manual; requiere `PRODUCTION_READINESS_MONITOR_ENABLED` | Monitor de evidencia de confiabilidad |
 | `regional-slo-probes.yml` | Programado (cada 15 min) y manual; runners auto-hospedados; requiere `REGIONAL_PROBES_ENABLED` | Sondas regionales de SLO |
 | `restore-drill.yml` | Programado (mensual, día 2) y manual; runner auto-hospedado; requiere `RESTORE_DRILL_ENABLED` | Simulacro de restauración |
+| `pilot-activation.yml` | Programado semanal y manual; requiere `PILOT_ACTIVATION_CHECK_ENABLED` | Detecta ausencia de uso y de pagos en el tenant piloto |
+| `whatsapp-sandbox.yml` | Programado semanal y manual; requiere `WHATSAPP_SANDBOX_ENABLED` | Verifica número y webhook; solo envía por despacho manual explícito |
 | `target-scale.yml` | Solo manual; runner de capacidad dedicado | Gate de escala objetivo (2000 organizaciones) |
 | `tenant-isolation-assessment.yml` | Programado semanal y manual; runners auto-hospedados; requiere `TENANT_ISOLATION_ASSESSMENT_ENABLED` | Atestación de aislamiento en producción. Aunque el aislamiento es blocking por criterio, esta evaluación opera sobre producción y nunca bloquea merges; su evidencia sigue siendo obligatoria |
 

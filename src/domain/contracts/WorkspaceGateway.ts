@@ -1,7 +1,5 @@
 import type {
-  Client,
-  CreditEvaluation,
-  Invoice,
+  Client, CreditEvaluation, Invoice,
   PaymentMethod,
   CurrencyCode,
   StagedTaxDocument,
@@ -23,7 +21,8 @@ import type {
 } from "../models";
 import type { CobraClaroSnapshot } from "./CobraClaroRepository";
 import type { ActivationFunnelGateway } from "./ActivationFunnelGateway";
-
+import type { OperationalHealth } from "./OperationalHealth";
+import type { FinancialControlGateway } from "./FinancialControl"; import type { OperationalPlatformGateway } from "./OperationalPlatform";
 export interface WorkspaceData {
   clients: Client[];
   snapshot: CobraClaroSnapshot;
@@ -46,8 +45,8 @@ export interface WorkspaceData {
   messageTemplates: MessageTemplate[];
   whatsappConnected: boolean;
   operationsWindow: OperationsWindow;
+  operationalHealth?: OperationalHealth;
 }
-
 export type CommercialWorkspaceData = Pick<
   WorkspaceData,
   | "salesOrders"
@@ -287,6 +286,13 @@ export interface RegisterPaymentServerCommand {
   invoiceId: string;
   amount: number;
   currency: CurrencyCode;
+  method: PaymentMethod;
+  reference?: string;
+}
+
+export interface RegisterBulkPaymentServerCommand {
+  commandId: string;
+  payments: Array<Pick<RegisterPaymentServerCommand, "invoiceId" | "amount" | "currency">>;
   method: PaymentMethod;
   reference?: string;
 }
@@ -532,6 +538,7 @@ export interface InvoiceCommandGateway {
 
 export interface PaymentCommandGateway {
   registerPayment(command: RegisterPaymentServerCommand): Promise<void>;
+  registerBulkPayment(command: RegisterBulkPaymentServerCommand): Promise<void>;
 }
 
 export interface CollectionCommandGateway {
@@ -668,4 +675,5 @@ export interface WorkspaceCommandGateway
     TeamCommandGateway,
     MessagingCommandGateway,
     PortalCommandGateway,
-    PrivacyCommandGateway {}
+    PrivacyCommandGateway,
+    FinancialControlGateway, OperationalPlatformGateway {}

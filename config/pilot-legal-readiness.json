@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "jurisdiction": "PE",
+  "controls": {
+    "dataProtection": {
+      "status": "pending",
+      "reviewedAt": null,
+      "expiresAt": null,
+      "reviewer": null,
+      "evidenceUri": null
+    },
+    "consumerCollections": {
+      "status": "pending",
+      "reviewedAt": null,
+      "expiresAt": null,
+      "reviewer": null,
+      "evidenceUri": null
+    },
+    "whatsappConsent": {
+      "status": "pending",
+      "reviewedAt": null,
+      "expiresAt": null,
+      "reviewer": null,
+      "evidenceUri": null
+    },
+    "crossBorderTransfer": {
+      "status": "pending",
+      "reviewedAt": null,
+      "expiresAt": null,
+      "reviewer": null,
+      "evidenceUri": null
+    }
+  }
+}

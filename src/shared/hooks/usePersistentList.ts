@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { scopedStorageKey, usePersistenceScope } from "./PersistenceScopeContext";
 
 export function usePersistentList<T>(key: string, initial: T[]) {
+  const storageKey = scopedStorageKey(key, usePersistenceScope());
   const [items, setItems] = useState<T[]>(() => {
     try {
-      const raw = localStorage.getItem(key);
+      const raw = window.localStorage?.getItem(storageKey);
       if (!raw) return initial;
       const parsed: unknown = JSON.parse(raw);
       return Array.isArray(parsed) ? (parsed as T[]) : initial;
@@ -13,8 +15,9 @@ export function usePersistentList<T>(key: string, initial: T[]) {
   });
 
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(items));
-  }, [items, key]);
+    try { window.localStorage?.setItem(storageKey, JSON.stringify(items)); }
+    catch { /* El almacenamiento puede estar bloqueado por el navegador. */ }
+  }, [items, storageKey]);
 
   function update(next: T[]) {
     setItems(next);

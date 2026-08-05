@@ -67,6 +67,8 @@ describe("AutomationView", () => {
     expect(screen.getByText("Escalar a llamada")).toBeTruthy();
     expect(screen.getByText("+15 días")).toBeTruthy();
     expect(screen.getByText("Controles responsables activos")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Diseña el flujo antes de activarlo" })).toBeTruthy();
+    expect(screen.getByLabelText("Secuencia visual de automatización")).toBeTruthy();
   });
 
   it("desactiva una estrategia local desde el interruptor", async () => {
@@ -89,5 +91,21 @@ describe("AutomationView", () => {
     ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Guardar paso" }));
     expect(screen.getByText("Seguimiento preventivo")).toBeTruthy();
+  });
+
+  it("construye y conserva un flujo visual auditable", async () => {
+    const user = userEvent.setup();
+    renderAutomation();
+    await user.click(screen.getByRole("button", { name: "Correo" }));
+    await user.click(screen.getByRole("button", { name: "Añadir bloque" }));
+    expect(screen.getByLabelText("Nombre del bloque 5")).toHaveProperty("value", "Correo");
+    await user.click(screen.getByRole("button", { name: "Probar recorrido" }));
+    expect(screen.getByText(/Simulación completada/u)).toBeTruthy();
+    const workflowKey = Array.from(
+      { length: window.localStorage.length },
+      (_, index) => window.localStorage.key(index),
+    ).find((key) => key?.endsWith(":visual-workflow"));
+    expect(workflowKey).toBeTruthy();
+    expect(window.localStorage.getItem(workflowKey!)).toContain('"kind":"email"');
   });
 });

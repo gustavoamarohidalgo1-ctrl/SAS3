@@ -113,6 +113,18 @@ export function createLocalCobraClaroStore({
     messageTemplates: localMessageTemplates,
     whatsappConnected: false,
     operationsWindow: localOperationsWindow,
+    operationalHealth: {
+      computedAt: new Date().toISOString(),
+      outboxPending: state.outbox?.length ?? 0,
+      outboxOldestSeconds: 0,
+      messagesQueued: 0,
+      pendingApprovals: 0,
+      recentProviderFailures: 0,
+      documentsPending: 0,
+      recentDocumentFailures: 0,
+      openReconciliationExceptions: 0,
+      deadLetters: 0,
+    },
     portfolioSummary: {
       currency: "PEN",
       openInvoiceCount: state.invoices.filter(

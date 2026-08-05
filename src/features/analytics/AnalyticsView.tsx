@@ -2,6 +2,10 @@ import { CircleDollarSign } from "lucide-react";
 import { useAnalyticsCapability } from "../../application/providers/CobraClaroCapabilities";
 import { formatMoney } from "../../shared/lib/formatters";
 import { ActivationFunnelPanel } from "./ActivationFunnelPanel";
+import { SmartInsightsPanel } from "./SmartInsightsPanel";
+import { ExecutiveSummaryPanel } from "./ExecutiveSummaryPanel";
+import { DecisionIntelligenceLab } from "./DecisionIntelligenceLab";
+import { LocalDraftNotice } from "../../shared/components/LocalDraftNotice";
 
 export function AnalyticsView() {
   const {
@@ -10,6 +14,7 @@ export function AnalyticsView() {
     subscription,
     region,
     loadActivationFunnel,
+    runtime,
   } = useAnalyticsCapability();
   const subscriptionCost =
     subscription.monthlyPriceMinor /
@@ -23,11 +28,7 @@ export function AnalyticsView() {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(portfolioSummary.computedAt));
-  const money = (amount: number) =>
-    formatMoney(
-      amount,
-      portfolioSummary.currency,
-    );
+  const money = (amount: number) => formatMoney(amount, portfolioSummary.currency);
 
   return (
     <>
@@ -83,6 +84,11 @@ export function AnalyticsView() {
         loadFunnel={loadActivationFunnel}
         locale={region.locale}
       />
+      {runtime === "supabase" && <LocalDraftNotice>Las recomendaciones siguientes
+        son heurísticas locales; los indicadores anteriores sí son autoritativos.</LocalDraftNotice>}
+      <SmartInsightsPanel />
+      <ExecutiveSummaryPanel />
+      <DecisionIntelligenceLab />
       <p className="analytics-computed-at">
         Indicadores autoritativos calculados el {computedAt}. La recuperación
         atribuible exige una tarea completada o un mensaje previo dentro de

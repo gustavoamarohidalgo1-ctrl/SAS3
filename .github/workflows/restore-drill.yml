@@ -29,6 +29,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Validate required configuration
+        env:
+          DATABASE_URL: ${{ secrets.RESTORE_DRILL_SOURCE_DATABASE_URL }}
+          RESTORE_DATABASE_URL: ${{ secrets.RESTORE_DRILL_TARGET_DATABASE_URL }}
+        run: |
+          missing=""
+          [ -z "$DATABASE_URL" ] && missing="$missing RESTORE_DRILL_SOURCE_DATABASE_URL"
+          [ -z "$RESTORE_DATABASE_URL" ] && missing="$missing RESTORE_DRILL_TARGET_DATABASE_URL"
+          if [ -n "$missing" ]; then
+            echo "::error::RESTORE_DRILL_ENABLED está en 'true' pero faltan secretos requeridos:$missing. Configúralos o desactiva el drill."
+            exit 1
+          fi
       # El script exige una base destino vacía cuyo nombre empiece por
       # cobraclaro_restore_*, distinta de la fuente, y rechaza etiquetar el
       # simulacro lógico como producción. Tras restaurar y comparar conteos,

@@ -123,6 +123,22 @@ describe("paridad SDK ↔ contratos compartidos", () => {
       },
       {
         run: (sdk: CobraClaroClient) =>
+          sdk.registerBulkPayment({
+            payments: [{ invoiceId: uuid("03"), amount: 55, currency: "PEN" }],
+            method: "cash",
+            reference: "LOTE-1",
+          }, { idempotencyKey: "parity-command-bulk-003" }),
+        resource: "bulk-payments",
+        rpc: "register_bulk_payment",
+        args: {
+          payment_items: [{ invoiceId: uuid("03"), amount: 55, currency: "PEN" }],
+          method: "cash",
+          reference: "LOTE-1",
+          idempotency_key: "parity-command-bulk-003",
+        },
+      },
+      {
+        run: (sdk: CobraClaroClient) =>
           sdk.registerPayment({
             invoiceId: uuid("02"),
             amount: 40,

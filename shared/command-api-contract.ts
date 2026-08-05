@@ -22,6 +22,7 @@ export function commandApiLifecycleHeaders() {
 export type CommandApiResource =
   | "invoices"
   | "payments"
+  | "bulk-payments"
   | "payment-promises"
   | "credit-evaluations";
 
@@ -30,9 +31,10 @@ export type CommandApiCall = {
   rpc:
     | "create_invoice"
     | "register_payment"
+    | "register_bulk_payment"
     | "register_payment_promise"
     | "record_credit_evaluation";
-  args: Record<string, string | number | null>;
+  args: Record<string, unknown>;
 };
 
 export class CommandApiInputError extends Error {}
@@ -201,6 +203,45 @@ export function parseCommandApiRequest(
         invoice_id: identifier(body, "invoiceId"),
         amount: amount(body, "amount"),
         currency: currency(body),
+        method,
+        reference: optionalText(body, "reference", 200),
+        idempotency_key: commandKey,
+      },
+    };
+  }
+  if (resource === "bulk-payments") {
+    exactKeys(body, ["payments", "method"], ["reference"]);
+    const method = body.method;
+    if (
+      typeof method !== "string" ||
+      !paymentMethods.includes(method as (typeof paymentMethods)[number])
+    ) {
+      throw new CommandApiInputError("El método de pago no es válido.");
+    }
+    if (!Array.isArray(body.payments) || body.payments.length < 1 ||
+      body.payments.length > 100) {
+      throw new CommandApiInputError("El lote debe contener entre 1 y 100 pagos.");
+    }
+    const seen = new Set<string>();
+    const payments = body.payments.map((raw) => {
+      const payment = bodyRecord(raw);
+      exactKeys(payment, ["invoiceId", "amount", "currency"]);
+      const invoiceId = identifier(payment, "invoiceId");
+      if (seen.has(invoiceId)) {
+        throw new CommandApiInputError("El lote contiene facturas duplicadas.");
+      }
+      seen.add(invoiceId);
+      return {
+        invoiceId,
+        amount: amount(payment, "amount"),
+        currency: currency(payment),
+      };
+    });
+    return {
+      resource,
+      rpc: "register_bulk_payment",
+      args: {
+        payment_items: payments,
         method,
         reference: optionalText(body, "reference", 200),
         idempotency_key: commandKey,

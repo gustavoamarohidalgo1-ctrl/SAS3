@@ -69,3 +69,24 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(navigate(event.request));
   }
 });
+
+self.addEventListener("push", (event) => {
+  let payload = { title: "CobraClaro", body: "Tienes una actualización operativa." };
+  try { payload = { ...payload, ...event.data?.json() }; } catch { /* payload seguro */ }
+  event.waitUntil(self.registration.showNotification(payload.title, {
+    body: payload.body,
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
+    data: { url: payload.url ?? "/resumen" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true })
+    .then((clients) => {
+      const target = event.notification.data?.url ?? "/resumen";
+      const current = clients[0];
+      return current ? current.focus().then(() => current.navigate(target)) : self.clients.openWindow(target);
+    }));
+});

@@ -35,6 +35,30 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Validate required configuration
+        env:
+          ISOLATION_TARGET_DATABASE_URL: ${{ secrets.ISOLATION_TARGET_DATABASE_URL }}
+          ISOLATION_EVIDENCE_DATABASE_URL: ${{ secrets.ISOLATION_EVIDENCE_DATABASE_URL }}
+          ISOLATION_TENANT_A_ORGANIZATION_ID: ${{ secrets.ISOLATION_TENANT_A_ORGANIZATION_ID }}
+          ISOLATION_TENANT_B_ORGANIZATION_ID: ${{ secrets.ISOLATION_TENANT_B_ORGANIZATION_ID }}
+          ISOLATION_TENANT_A_JWT: ${{ secrets.ISOLATION_TENANT_A_JWT }}
+          ISOLATION_TENANT_B_JWT: ${{ secrets.ISOLATION_TENANT_B_JWT }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          READ_API_BASE_URL: ${{ secrets.READ_API_BASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          ISOLATION_API_KEY: ${{ secrets.ISOLATION_API_KEY }}
+          ISOLATION_WRITE_PROBES_JSON: ${{ secrets.ISOLATION_WRITE_PROBES_JSON }}
+          ISOLATION_RPC_PROBES_JSON: ${{ secrets.ISOLATION_RPC_PROBES_JSON }}
+          PRIVILEGED_BYPASS_REVIEW_DIGEST: ${{ vars.PRIVILEGED_BYPASS_REVIEW_DIGEST }}
+        run: |
+          missing=""
+          for var in ISOLATION_TARGET_DATABASE_URL ISOLATION_EVIDENCE_DATABASE_URL ISOLATION_TENANT_A_ORGANIZATION_ID ISOLATION_TENANT_B_ORGANIZATION_ID ISOLATION_TENANT_A_JWT ISOLATION_TENANT_B_JWT SUPABASE_URL READ_API_BASE_URL SUPABASE_ANON_KEY ISOLATION_API_KEY ISOLATION_WRITE_PROBES_JSON ISOLATION_RPC_PROBES_JSON PRIVILEGED_BYPASS_REVIEW_DIGEST; do
+            if [ -z "${!var}" ]; then missing="$missing $var"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::TENANT_ISOLATION_ASSESSMENT_ENABLED está en 'true' pero falta configuración requerida:$missing. Configúrala o desactiva el assessment."
+            exit 1
+          fi
       - name: Seed tenant isolation canaries
         run: npm run seed:isolation-canaries
         env:

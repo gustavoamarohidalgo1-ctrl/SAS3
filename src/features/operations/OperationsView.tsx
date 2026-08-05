@@ -8,6 +8,14 @@ import {
 import { usePersistentList } from "../../shared/hooks/usePersistentList";
 import { buildLocalCollectionTasks } from "./localOperations";
 import { DisputesPanel } from "./DisputesPanel";
+import { TaskAgendaToolbar } from "./TaskAgendaToolbar";
+import { FinanceControlCenter } from "./FinanceControlCenter";
+import { CollectionCommandCenter } from "./CollectionCommandCenter";
+import { OperationalPlanningCenter } from "./OperationalPlanningCenter";
+import { FinancialIntegrityCenter } from "./FinancialIntegrityCenter";
+import { FinancialOperationsConsole } from "./FinancialOperationsConsole";
+import { OperationalImprovementCenter } from "./OperationalImprovementCenter";
+import { LocalDraftNotice } from "../../shared/components/LocalDraftNotice";
 
 export function OperationsView() {
   const { clients, invoices, promises } = useCobraClaroPortfolio();
@@ -16,6 +24,8 @@ export function OperationsView() {
     useCobraClaroOperations();
   const [busyId, setBusyId] = useState<string>();
   const [error, setError] = useState<string>();
+  const [taskSearch, setTaskSearch] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState("all");
   const [completed, setCompleted] = usePersistentList<string>(
     "cobraclaro-completed-tasks",
     [],
@@ -41,6 +51,13 @@ export function OperationsView() {
             : "Sin fecha límite",
         }))
       : localTasks;
+  const visibleTasks = tasks.filter((task) => {
+    const invoice = invoices.find((item) => item.id === task.invoiceId);
+    const client = clients.find((item) => item.id === invoice?.clientId);
+    const text = `${task.action} ${task.detail} ${client?.name ?? ""}`.toLowerCase();
+    return text.includes(taskSearch.toLowerCase()) &&
+      (priorityFilter === "all" || task.priority.toLowerCase() === priorityFilter);
+  });
 
   async function execute(id: string, action: () => Promise<void>) {
     setBusyId(id);
@@ -57,6 +74,14 @@ export function OperationsView() {
   }
 
   return (
+    <>
+    {runtime === "supabase" && <LocalDraftNotice>
+      La planificación, el tablero colaborativo y las reglas auxiliares de esta
+      sección permanecen en este dispositivo; las tareas y disputas indicadas
+      como autoritativas sí provienen del servidor.
+    </LocalDraftNotice>}
+    <OperationalPlanningCenter />
+    <OperationalImprovementCenter />
     <div className="advanced-grid operations-grid">
       <section className="panel advanced-panel">
         <div className="advanced-heading">
@@ -76,8 +101,10 @@ export function OperationsView() {
             Mostrando las primeras 200 tareas por vencimiento.
           </p>
         )}
+        <TaskAgendaToolbar search={taskSearch} priority={priorityFilter}
+          onSearch={setTaskSearch} onPriority={setPriorityFilter} />
         <div className="task-list">
-          {tasks.map((task) => {
+          {visibleTasks.map((task) => {
             const invoice = invoices.find((item) => item.id === task.invoiceId);
             const client = clients.find(
               (item) => item.id === invoice?.clientId,
@@ -111,7 +138,7 @@ export function OperationsView() {
               </article>
             );
           })}
-          {!tasks.length && (
+          {!visibleTasks.length && (
             <div className="advanced-empty">
               <Check size={28} />
               <strong>Todo al día</strong>
@@ -123,5 +150,10 @@ export function OperationsView() {
       </section>
       <DisputesPanel />
     </div>
+    <FinanceControlCenter />
+    <FinancialIntegrityCenter />
+    <FinancialOperationsConsole />
+    <CollectionCommandCenter />
+    </>
   );
 }

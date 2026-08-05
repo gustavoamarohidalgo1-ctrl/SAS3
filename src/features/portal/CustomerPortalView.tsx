@@ -1,46 +1,40 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ArrowUpRight, Download, FileWarning, Link2 } from "lucide-react";
-import {
-  useCobraClaroPortfolio,
-  useCobraClaroSession,
-} from "../../application/providers/CobraClaroSlices";
+import { useCobraClaroPortfolio, useCobraClaroSession } from "../../application/providers/CobraClaroSlices";
 import { addAmounts } from "../../domain/money";
 import { buildEnvironment } from "../../config/env";
 import { outstanding } from "../../domain/portfolio";
 import { formatMoney } from "../../shared/lib/formatters";
+import { CustomerSelfServicePanel } from "./CustomerSelfServicePanel";
+import { PortalExperienceSuite } from "./PortalExperienceSuite";
+import { useWorkspaceBrand } from "../../shared/hooks/useWorkspaceBrand";
+import { LocalDraftNotice } from "../../shared/components/LocalDraftNotice";
 export function CustomerPortalView() {
   const { runtime } = useCobraClaroSession();
   const { clients, invoices, createPortalLink, requestSecureDocument } =
     useCobraClaroPortfolio();
   const [clientId, setClientId] = useState(clients[0]?.id ?? "");
   const [linkStatus, setLinkStatus] = useState("");
+  const brand = useWorkspaceBrand();
   const client = clients.find((item) => item.id === clientId);
   if (!client) {
     return (
       <section className="panel advanced-empty" role="status">
         <FileWarning size={28} />
         <strong>El portal todavía no tiene clientes</strong>
-        <span>
-          Registra el primer cliente y una factura para habilitar la vista
-          previa.
-        </span>
+        <span>Registra el primer cliente y una factura para habilitar la vista previa.</span>
       </section>
     );
   }
-  const open = invoices.filter(
-    (invoice) =>
-      invoice.clientId === clientId &&
-      ["pending", "promised"].includes(invoice.status),
-  );
-  const total = addAmounts(
-    open.map((invoice) => outstanding(invoice)),
-    client.creditCurrency,
-  );
-  return (
+  const open = invoices.filter((invoice) => invoice.clientId === clientId &&
+    ["pending", "promised"].includes(invoice.status));
+  const total = addAmounts(open.map(outstanding), client.creditCurrency);
+  return (<>
     <div className="portal-wrapper">
       <div className="portal-toolbar">
         <span>Vista previa del portal</span>
         <select
+          aria-label="Cliente de la vista previa del portal"
           value={clientId}
           onChange={(event) => setClientId(event.target.value)}
         >
@@ -75,17 +69,15 @@ export function CustomerPortalView() {
         </button>
         {linkStatus && <span role="status">{linkStatus}</span>}
       </div>
-      <section className="customer-portal">
+      <section className="customer-portal"
+        style={{ "--portal-brand-accent": brand.accent } as CSSProperties}>
         <header>
           <div className="brand portal-brand">
-            <div className="brand-mark">
-              <span />
-              <span />
-              <span />
-            </div>
-            <span>CobraClaro</span>
+            {brand.logoDataUrl ? <img className="brand-logo" src={brand.logoDataUrl} alt="" /> :
+              <div className="brand-mark"><span /><span /><span /></div>}
+            <span>{brand.productName}</span>
           </div>
-          <span>Estado de cuenta seguro</span>
+          <span>{brand.portalTitle}</span>
         </header>
         <div className="portal-welcome">
           <span>Hola, {client.contact}</span>
@@ -143,7 +135,13 @@ export function CustomerPortalView() {
           <button disabled>Ya realicé el pago</button>
           <button disabled>Tengo un problema con una factura</button>
         </div>
+        <CustomerSelfServicePanel client={client} invoices={open} />
+        <footer className="portal-legal-copy">{brand.legalFooter}</footer>
       </section>
     </div>
-  );
+    {runtime === "supabase" && <LocalDraftNotice>Orquestación de pasarela,
+      intentos, encuestas y recibos permanecen como prototipos locales hasta
+      conectar comandos y webhooks autoritativos.</LocalDraftNotice>}
+    <PortalExperienceSuite />
+    </>);
 }

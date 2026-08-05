@@ -19,6 +19,7 @@ const exampleContent = [
   "VITE_DATA_REGION=south-america-west",
   "VITE_RELEASE_ID=development",
   "VITE_PUBLIC_APP_URL=http://localhost:5173",
+  "VITE_PILOT_CAPABILITIES=dashboard,portfolio,clients,operations,analytics",
   "VITE_ALLOW_DEPLOYED_DEMO=false",
   "# SUPABASE_SECRET_KEYS=comentada",
   "",
@@ -31,6 +32,7 @@ const exampleVariables = [
   "VITE_DATA_REGION",
   "VITE_RELEASE_ID",
   "VITE_PUBLIC_APP_URL",
+  "VITE_PILOT_CAPABILITIES",
   "VITE_ALLOW_DEPLOYED_DEMO",
 ];
 
@@ -41,6 +43,8 @@ const productionEnv: Record<string, string> = {
   VITE_DATA_REGION: "south-america-west",
   VITE_RELEASE_ID: "release-2031.1",
   VITE_PUBLIC_APP_URL: "https://app.example.com",
+  VITE_PILOT_CAPABILITIES:
+    "dashboard,portfolio,clients,operations,analytics",
   VITE_ALLOW_DEPLOYED_DEMO: "false",
   APP_ALLOWED_ORIGIN: "https://app.example.com",
   PORTAL_ALLOWED_ORIGIN: "https://app.example.com",

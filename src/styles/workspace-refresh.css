@@ -19,7 +19,7 @@ body {
 }
 
 .brand {
-  gap: 12px;
+  gap: var(--space-12);
   padding: 2px 10px 23px;
   font-size: 20px;
 }
@@ -43,13 +43,13 @@ body {
   width: 34px;
   height: 34px;
   padding: 7px;
-  border-radius: 11px;
+  border-radius: var(--radius-11);
   box-shadow: 0 8px 22px rgba(21, 94, 159, 0.28);
 }
 
 .company-switcher {
   margin-bottom: 25px;
-  padding: 12px;
+  padding: var(--space-12);
   border-color: rgba(255, 255, 255, 0.11);
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.065);
@@ -63,7 +63,7 @@ body {
 .nav-label {
   padding-bottom: 9px;
   color: #7d92ac;
-  font-size: 8px;
+  font-size: var(--text-2xs);
   letter-spacing: 1.5px;
 }
 
@@ -71,7 +71,7 @@ body {
   position: relative;
   min-height: 43px;
   padding: 11px 13px;
-  border-radius: 11px;
+  border-radius: var(--radius-11);
   color: #a3b4c9;
   transition: color 160ms ease, background 160ms ease, transform 160ms ease;
 }
@@ -102,7 +102,7 @@ body {
   position: relative;
   overflow: hidden;
   margin-top: 22px;
-  padding: 16px;
+  padding: var(--space-16);
   border-radius: 16px;
   background:
     radial-gradient(circle at 105% -10%, rgba(126, 180, 234, 0.16), transparent 45%),
@@ -143,18 +143,18 @@ body {
 
 .top-search:focus-within {
   border-color: rgba(21, 94, 159, 0.5);
-  background: #fff;
+  background: var(--white);
   box-shadow: 0 0 0 4px rgba(21, 94, 159, 0.1);
 }
 
 .workspace-status {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-7);
   margin-right: 7px;
   color: #64748b;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
 }
 
 .workspace-status > span {
@@ -168,7 +168,7 @@ body {
 .primary-button,
 .secondary-button {
   min-height: 40px;
-  border-radius: 11px;
+  border-radius: var(--radius-11);
   padding-inline: 16px;
   transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
 }
@@ -226,15 +226,15 @@ body {
 
 .page-heading > * {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
 }
 
 .heading-date {
   display: inline-flex;
   padding: 5px 9px;
-  border-radius: 20px;
+  border-radius: var(--radius-20);
   color: #2f6296;
-  background: #e6eef8;
+  background: var(--sky-soft);
   letter-spacing: 1px;
 }
 
@@ -245,8 +245,8 @@ body {
 }
 
 .page-heading > div > span {
-  color: #55677f;
-  font-size: 13px;
+  color: var(--slate-light);
+  font-size: var(--text-xl);
 }
 
 .onboarding-card {
@@ -275,13 +275,13 @@ body {
   border-color: rgba(219, 227, 236, 0.95);
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 8px 30px var(--overlay-ink);
 }
 
 .metric-card {
   position: relative;
   min-height: 122px;
-  padding: 20px;
+  padding: var(--space-20);
   overflow: hidden;
   grid-template-columns: 48px 1fr;
   transition: transform 180ms ease, box-shadow 180ms ease;
@@ -315,7 +315,7 @@ body {
 }
 
 .panel {
-  padding: 24px;
+  padding: var(--space-24);
 }
 
 .panel-heading h2,
@@ -344,7 +344,7 @@ body {
 .table-search,
 .status-filter,
 .ghost-button {
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: #f8fafc;
 }
 
@@ -352,7 +352,7 @@ th {
   padding: 12px 16px;
   color: #5d6f86;
   background: #f4f6f9;
-  font-size: 9px;
+  font-size: var(--text-xs);
   letter-spacing: 0.7px;
 }
 
@@ -417,10 +417,10 @@ tbody tr:hover {
 
 .login-showcase-brand {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .login-showcase-brand > div:last-child {
@@ -429,20 +429,20 @@ tbody tr:hover {
 }
 
 .login-showcase-brand strong {
-  font: 800 19px "Manrope", sans-serif;
+  font: 800 19px var(--font-display);
 }
 
 .login-showcase-brand small {
   margin-top: 2px;
   color: #8ba3bd;
-  font-size: 9px;
+  font-size: var(--text-xs);
   letter-spacing: 1px;
   text-transform: uppercase;
 }
 
 .login-showcase-copy {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
   max-width: 610px;
   margin-top: clamp(95px, 14vh, 155px);
 }
@@ -450,21 +450,21 @@ tbody tr:hover {
 .login-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-7);
   padding: 7px 11px;
   border: 1px solid rgba(156, 196, 232, 0.22);
   border-radius: 30px;
   color: #a9cdf0;
   background: rgba(156, 196, 232, 0.08);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
 
 .login-showcase-copy h2 {
   margin: 22px 0 18px;
-  font: 800 clamp(48px, 5vw, 76px)/0.98 "Manrope", sans-serif;
+  font: 800 clamp(48px, 5vw, 76px)/0.98 var(--font-display);
   letter-spacing: -4px;
 }
 
@@ -495,18 +495,18 @@ tbody tr:hover {
 
 .login-proof strong {
   color: #bcd7f0;
-  font: 800 21px "Manrope", sans-serif;
+  font: 800 21px var(--font-display);
 }
 
 .login-proof span {
   margin-top: 4px;
   color: #90a6bf;
-  font-size: 10px;
+  font-size: var(--text-sm);
 }
 
 .login-floating-card {
   position: absolute;
-  z-index: 2;
+  z-index: var(--z-raised);
   right: clamp(30px, 5vw, 80px);
   bottom: 90px;
   min-width: 270px;
@@ -517,7 +517,7 @@ tbody tr:hover {
   gap: 11px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 15px;
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--overlay-strong);
   backdrop-filter: blur(14px);
   box-shadow: 0 18px 40px rgba(1, 20, 17, 0.2);
 }
@@ -527,7 +527,7 @@ tbody tr:hover {
   height: 39px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: var(--radius-11);
   color: #12284a;
   background: #bcd7f0;
 }
@@ -539,38 +539,38 @@ tbody tr:hover {
 
 .login-floating-card small {
   color: #90a6bf;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 .login-floating-card strong {
   margin-top: 3px;
-  font: 700 14px "Manrope", sans-serif;
+  font: 700 14px var(--font-display);
 }
 
 .floating-trend {
   display: flex;
   align-items: center;
-  color: #9cc4e8;
-  font-size: 10px;
-  font-weight: 700;
+  color: var(--sky);
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
 }
 
 .login-trust-row {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-base);
   left: clamp(36px, 5vw, 76px);
   bottom: 34px;
   display: flex;
   gap: 22px;
   color: #7f95af;
-  font-size: 9px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
 }
 
 .login-trust-row span {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .login-card {
@@ -596,20 +596,20 @@ tbody tr:hover {
   margin: -12px 0 22px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   color: #1d5fa8;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
 }
 
 .login-card label {
   margin-top: 15px;
-  font-size: 11px;
+  font-size: var(--text-md);
 }
 
 .login-card input {
   padding: 13px 14px;
-  border-radius: 11px;
+  border-radius: var(--radius-11);
   background: #f8fafc;
 }
 
@@ -671,7 +671,7 @@ tbody tr:hover {
 
   .page-heading {
     min-height: 108px;
-    padding: 20px;
+    padding: var(--space-20);
     border-radius: 18px;
   }
 
@@ -680,12 +680,12 @@ tbody tr:hover {
   }
 
   .login-page {
-    padding: 12px;
+    padding: var(--space-12);
   }
 
   .login-card {
     padding: 29px 24px;
-    border-radius: 20px;
+    border-radius: var(--radius-20);
   }
 
   .login-brand {

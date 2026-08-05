@@ -97,10 +97,6 @@ const columnConstraint =
 const tableConstraint =
   /^(primary|foreign|unique|check|constraint|exclude|like|references)\b/i;
 
-function parenDelta(line: string) {
-  return (line.match(/\(/g)?.length ?? 0) - (line.match(/\)/g)?.length ?? 0);
-}
-
 function listMigrationFiles(migrationsDir: string) {
   const files = readdirSync(migrationsDir)
     .filter((file) => file.endsWith(".sql"))
@@ -119,33 +115,37 @@ function listMigrationFiles(migrationsDir: string) {
   return files;
 }
 
-function parseColumns(body: string): Column[] {
-  const columns: Column[] = [];
-  // Las restricciones de tabla pueden ocupar varias líneas; se descartan por
-  // profundidad de paréntesis para que sus continuaciones no parezcan columnas.
-  let constraintDepth = 0;
-  for (const rawLine of body.split("\n")) {
-    const line = rawLine.trim().replace(/,+$/, "");
-    if (constraintDepth > 0) {
-      constraintDepth = Math.max(0, constraintDepth + parenDelta(rawLine));
+function splitTableEntries(body: string) {
+  const entries: string[] = [];
+  let start = 0; let depth = 0; let singleQuoted = false; let doubleQuoted = false;
+  for (let index = 0; index < body.length; index += 1) {
+    const character = body[index]; const next = body[index + 1];
+    if (singleQuoted) {
+      if (character === "'" && next === "'") { index += 1; continue; }
+      if (character === "'") singleQuoted = false;
       continue;
     }
-    if (line.length === 0 || line.startsWith("--")) continue;
-    const firstToken = line.split(/\s+/, 1)[0].toLowerCase();
-    if (tableConstraint.test(firstToken)) {
-      constraintDepth = Math.max(0, parenDelta(rawLine));
-      continue;
+    if (doubleQuoted) { if (character === '"') doubleQuoted = false; continue; }
+    if (character === "'") { singleQuoted = true; continue; }
+    if (character === '"') { doubleQuoted = true; continue; }
+    if (character === "(") depth += 1;
+    else if (character === ")") depth = Math.max(0, depth - 1);
+    else if (character === "," && depth === 0) {
+      entries.push(body.slice(start, index)); start = index + 1;
     }
-    const match = /^([a-z_0-9]+)\s+(.+)$/i.exec(line);
-    if (!match) continue;
-    const type = match[2].split(columnConstraint)[0].trim();
-    columns.push({ name: match[1], type });
-    // Un check de columna puede abrir en la misma línea y cerrar varias
-    // líneas después (los paréntesis de tipos como numeric(18, 4) se
-    // cancelan solos y no alteran la profundidad).
-    constraintDepth = Math.max(0, parenDelta(rawLine));
   }
-  return columns;
+  entries.push(body.slice(start));
+  return entries;
+}
+
+function parseColumns(body: string): Column[] {
+  return splitTableEntries(body).flatMap((entry) => {
+    const line = entry.replace(/--[^\n]*/g, " ").trim();
+    if (!line || tableConstraint.test(line)) return [];
+    const match = /^([a-z_0-9]+)\s+([\s\S]+)$/i.exec(line);
+    if (!match) return [];
+    return [{ name: match[1], type: match[2].split(columnConstraint)[0].trim() }];
+  });
 }
 
 export function parseDataModel(migrationsDir: string) {
@@ -179,7 +179,7 @@ export function parseDataModel(migrationsDir: string) {
     }
 
     const policyPattern =
-      /create policy\s+"[^"]+"\s*\n\s*on\s+(public|private)\.([a-z_0-9]+)/gi;
+      /create policy\s+(?:"[^"]+"|[a-z_0-9]+)\s+on\s+(public|private)\.([a-z_0-9]+)/gi;
     for (const match of sql.matchAll(policyPattern)) {
       const key = `${match[1]}.${match[2]}`;
       policyCounts.set(key, (policyCounts.get(key) ?? 0) + 1);

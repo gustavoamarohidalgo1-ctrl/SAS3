@@ -61,4 +61,5 @@ fi
 psql "$DATABASE_URL" \
   -v benchmark_iterations="$benchmark_iterations" \
   -v p95_threshold_ms="$p95_threshold_ms" \
-  -f supabase/tests/performance_benchmark.sql
+  -f supabase/tests/performance_benchmark.sql \
+  -f supabase/tests/financial_query_plan_gate.sql

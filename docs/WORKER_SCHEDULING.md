@@ -41,6 +41,13 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/cron/workers.sql
 | `cobraclaro-collection-automation` | `process-collection-automation` | diario 11:10 UTC | Materializa reglas de cobranza antes del horario de contacto matutino (06:10 en Perú). |
 | `cobraclaro-retention` | `process-retention` | diario 03:20 UTC | Las purgas de retención son destructivas; corren en la ventana de menor tráfico. |
 | `cobraclaro-regional-analytics` | `process-regional-analytics` | diario 04:35 UTC | Recalcula de forma idempotente la analítica del mes anterior tras cerrar el día de ingesta. |
+| `cobraclaro-payment-refunds` | `process-payment-refunds` | cada minuto | Ejecuta únicamente devoluciones con doble aprobación y clave idempotente. |
+| `cobraclaro-financial-audit-anchor` | `anchor-financial-audit` | minuto 7 de cada hora | Publica la raíz SHA-256 fuera de la base y captura la ventana SLO financiera. |
+| `cobraclaro-payment-settlements` | `process-payment-settlements` | cada 5 minutos | Importa liquidaciones incrementales, comisiones, impuestos y diferencias. |
+| `cobraclaro-financial-provider-probes` | `probe-financial-providers` | cada 5 minutos | Prueba salud HTTPS y abre/cierra el circuit breaker antes del tráfico real. |
+| `cobraclaro-financial-exports` | `process-financial-exports` | cada minuto | Produce CSV contable, entrega conectores ERP y envía evidencia al servicio de firma. |
+| `cobraclaro-financial-storage` | `maintain-financial-storage` | diario 02:45 UTC | Mantiene particiones futuras y procesa solicitudes de archivo. |
+| `cobraclaro-platform-automation` | `process-platform-automation` | cada minuto | Ejecuta backtests, reportes, recorridos sintéticos, simulaciones, alertas, recomendaciones, calidad, forecasts, auditorías y entregas externas con lease. |
 
 Todas las expresiones cron se interpretan en UTC, que es la zona horaria de
 `cron.schedule` en Supabase.
@@ -55,8 +62,26 @@ Todas las expresiones cron se interpretan en UTC, que es la zona horaria de
   (`worker_secret_<nombre_del_worker>`) y en las variables de entorno de la
   función (`WORKER_SECRET_<NOMBRE_DEL_WORKER>`). Sin ese paso el worker queda
   desplegado pero nunca se ejecuta.
+- `anchor-financial-audit` requiere además `AUDIT_ANCHOR_URL` HTTPS y
+  `AUDIT_ANCHOR_TOKEN`; el endpoint debe responder `{ "reference": "..." }`
+  y respetar la cabecera `idempotency-key`.
+- `process-financial-exports` usa `EVIDENCE_SIGNING_URL`/`TOKEN` para firma
+  externa y `ERP_CONNECTOR_CREDENTIALS` para entregas distintas de `download`.
+  La ausencia o inseguridad de esas credenciales deja el trabajo `failed`.
+- `probe-financial-providers` usa `PAYMENT_PROVIDER_ENV=sandbox|production` y
+  las mismas credenciales aisladas por organización de la pasarela.
+- `process-platform-automation` resuelve cada `credential_reference` mediante
+  `PLATFORM_DELIVERY_CREDENTIALS`; nunca obtiene URLs o tokens desde tablas.
+  La ausencia de configuración conserva el trabajo para reintento y degrada
+  el endpoint después de cinco fallos. Los recorridos que requieren un
+  proveedor quedan como `insufficient_evidence` hasta obtener evidencia real.
+  El mismo worker llama `run_strategic_expansion_automation`: sus simulaciones
+  son históricas y no causales, y la detección de duplicados sólo crea candidatos.
+  También llama `run_next_evolution_automation`: deduplica alertas, respeta
+  disputas y `do_not_contact`, publica forecasts no causales y deja auditorías
+  externas como evidencia insuficiente.
 - Verificación: `select jobname, schedule, active from cron.job order by 1;`
-  debe listar exactamente los diez trabajos anteriores.
+  debe listar exactamente los diecisiete trabajos anteriores.
 - Salud: cada worker registra logs estructurados con `requestId` y `worker_id`;
   los comerciales además exponen `select public.commercial_worker_health();`
   (véase `docs/COMMERCIAL_OPERATIONS.md`). Cualquier respuesta HTTP 5xx o

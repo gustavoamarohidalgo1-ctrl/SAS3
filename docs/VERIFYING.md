@@ -15,6 +15,10 @@ retroceder por debajo de la línea base global y de los umbrales reforzados para
 dominio, contratos compartidos y SDK.
 El porcentaje global funciona como ratchet; dominio monetario, SDK y contratos
 compartidos conservan umbrales independientes orientados al riesgo.
+La ronda de preparación del piloto elevó el ratchet global a 63% de sentencias,
+59% de ramas, 66% de funciones y 64% de líneas; las capacidades de interfaz
+tienen además mínimos propios de 65/52/62/65. Se aumentan con pruebas de
+comportamiento, no excluyendo archivos de producción del reporte.
 
 `npm run test:migration-policy` protege la línea base y el flujo
 expand–contract. `npm run test:tenant-isolation-tables` exige que toda tabla
@@ -81,6 +85,17 @@ organización mediante RLS y verifica el cierre de sesión. Falla antes de
 arrancar si faltan URL, clave publicable, región, release o credenciales E2E;
 el flujo local nunca se presenta como evidencia del backend conectado.
 
+`npm run verify:pilot:local` agrupa la preparación verificable que no necesita
+una base externa; incluye la puerta legal, que permanece roja hasta que la
+asesoría local registre evidencia vigente. `npm run verify:pilot:connected`
+aplica migraciones pendientes y ejecuta las puertas conectadas más el E2E real.
+Debe apuntar únicamente al proyecto piloto autorizado; las bases auxiliares de
+equivalencia siguen usando prefijos desechables.
+
+`npm run check:whatsapp-sandbox` comprueba el número de Meta y el challenge del
+webhook con timeouts acotados. El envío está apagado por defecto y requiere
+`WHATSAPP_SANDBOX_SEND=true` junto con destinatario y plantilla explícitos.
+
 ### Aislamiento y privacidad regional
 
 Con una instancia PostgreSQL/Supabase local preparada, `npm run test:db`
@@ -105,6 +120,33 @@ manifiesto de tablas.
 
 ### Dinero e idempotencia
 
+`npm run test:financial-control-plane` cubre aprobaciones duales, ledger,
+devoluciones, reglas y anclaje. `npm run test:financial-production-operations`
+añade liquidaciones, costos/impuestos, tope acumulativo, circuit breaker,
+políticas explicables, cierre y exportación. `npm run test:financial-invariants`
+ejecuta casos generativos y comprueba que quitar una guarda crítica del SQL
+rompa la prueba. `npm run test:operational-intelligence-platform` valida
+bandeja sincronizada, backtest, experimento, JIT, integrador, preferencias,
+retención, calendario fiscal, portal, modelo, continuidad y entrega
+idempotente. `npm run build:edge` incluye los 29 handlers.
+
+`npm run test:enterprise-experience` valida workspaces por rol, guardas de
+contacto, operaciones masivas con aprobación y reversión, excepciones
+financieras, identidad empresarial, acceso condicional, clasificación,
+exportaciones protegidas, extensiones, webhooks, métricas, feedback de portal y
+recorridos sintéticos sin éxitos simulados.
+
+`npm run test:strategic-expansion-platform` valida casos, grafo hash, visitas,
+conectores sin secretos, evidencia comunicacional, siete estrategias
+financieras, inteligencia, simulación no causal, privacidad, SecOps, capacidad,
+operación de producto, perfil AAA, idempotencia, aprobación separada y RLS.
+
+`npm run test:next-evolution-control-plane` valida activaciones con evidencia,
+bandeja unificada, timeline de casos e incidentes, alertas deduplicadas,
+recomendaciones humanas, políticas simuladas, parser sin SQL dinámico, forecast
+no causal, campo offline, modelos, marketplace, país, rentabilidad, auditorías
+asistivas, aprobación dual e aislamiento RLS.
+
 `npm run test:collection-operations` comprueba que tareas, disputas y
 estrategias muten de forma idempotente, auditada y con eventos Outbox.
 `npm run test:customer-lifecycle` incluye la idempotencia y trazabilidad del
@@ -128,6 +170,9 @@ topología y release, regiones exactas, timestamps, URLs y registro de brechas.
 `restore-drill.yml` lo ejecuta mensualmente de forma programada cuando la
 variable `RESTORE_DRILL_ENABLED` está activa y registra la evidencia del
 simulacro.
+`npm run verify:pilot:continuity` agrupa esa restauración y el contrato DR; no
+declara continuidad productiva hasta registrar observaciones reales de PITR y
+failover regional conforme a [`DR_ATTESTATION.md`](DR_ATTESTATION.md).
 `npm run test:zero-downtime` mantiene tráfico entre dos instancias de API,
 promueve una candidata, comprueba el rollback y registra evidencia de CI. La
 evidencia productiva usa umbrales más estrictos descritos en

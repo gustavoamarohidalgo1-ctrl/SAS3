@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { useState } from "react";
 import type {
@@ -82,5 +82,23 @@ describe("DashboardView", () => {
     expect(
       screen.getAllByText("Comercial San Martín").length,
     ).toBeGreaterThan(0);
+  });
+
+  it("permite alternar el gráfico entre montos y número de facturas", () => {
+    renderDashboard();
+    const amount = screen.getByRole("button", { name: "Monto" });
+    const count = screen.getByRole("button", { name: "Facturas" });
+    expect(amount.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(count);
+    expect(count.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByText(/factura/u).length).toBeGreaterThan(0);
+  });
+
+  it("activa y abandona el modo presentación sin perder el control", () => {
+    renderDashboard();
+    fireEvent.click(screen.getByRole("button", { name: "Presentar" }));
+    expect(document.documentElement.dataset.presentation).toBe("active");
+    fireEvent.click(screen.getByRole("button", { name: "Salir de presentación" }));
+    expect(document.documentElement.dataset.presentation).toBe("inactive");
   });
 });

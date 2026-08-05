@@ -2,6 +2,10 @@ import { readFileSync, readdirSync } from "node:fs";
 
 const contract = readFileSync("shared/command-api-contract.ts", "utf8");
 const edge = readFileSync("supabase/functions/command-api-v1/index.ts", "utf8");
+const authHelper = readFileSync(
+  "supabase/functions/_shared/require-auth.ts",
+  "utf8",
+);
 const keyResolver = readFileSync(
   "supabase/functions/_shared/supabase-keys.ts",
   "utf8",
@@ -18,6 +22,7 @@ const failures: string[] = [];
 const rpcs = [
   "create_invoice",
   "register_payment",
+  "register_bulk_payment",
   "register_payment_promise",
   "record_credit_evaluation",
 ];
@@ -48,7 +53,9 @@ if (
   edge.includes("supabaseSecretKey") ||
   !edge.includes("supabasePublishableKey") ||
   !keyResolver.includes('"SUPABASE_ANON_KEY"') ||
-  !edge.includes("auth.getUser")
+  !edge.includes("requireUserJwt(authorization)") ||
+  !authHelper.includes('`${baseUrl.replace(/\\/+$/u, "")}/auth/v1/user`') ||
+  !authHelper.includes("supabasePublishableKey()")
 ) {
   failures.push("la frontera JWT puede omitir la identidad del usuario");
 }
@@ -61,9 +68,10 @@ if (
 if (
   !config.includes("[functions.command-api-v1]") ||
   !config.match(
-    /\[functions\.command-api-v1\]\s+verify_jwt = false/iu,
+    /\[functions\.command-api-v1\]\s+verify_jwt = true/iu,
   ) ||
-  !edge.includes("Idempotency-Key")
+  !edge.includes("Idempotency-Key") ||
+  !edge.includes("parseCommandApiRequest(")
 ) {
   failures.push("la autenticación interna o idempotencia no es verificable");
 }

@@ -1,11 +1,14 @@
 import { lazy, Suspense } from "react";
 import type { CobraClaroStore } from "../../application/providers/CobraClaroContext";
 import type { ViewName } from "../../app/view";
-import type { CreditEvaluation } from "../../domain/models";
+import type { CreditEvaluation, PaymentMethod } from "../../domain/models";
 import type { InvoiceFilter } from "../invoicing/InvoiceTable";
 import type { CreditEvaluationDecision } from "../../domain/contracts/WorkspaceGateway";
 import { CapabilityBoundary } from "./components/CapabilityBoundary";
-
+import type { WorkspaceRouteStatus } from "./workspaceNavigation";
+import type { SettingsSection } from "../settings/settingsNavigation";
+import { navigationForView } from "../../app/navigation";
+import { DemoCapabilityNotice, RouteFallback, ViewLoading } from "./components/RouteFallback";
 const AnalyticsView = lazy(async () => {
   const module = await import("../analytics/AnalyticsView");
   return { default: module.AnalyticsView };
@@ -62,26 +65,10 @@ const VisionView = lazy(async () => {
   const module = await import("../vision/VisionView");
   return { default: module.VisionView };
 });
-
-function ViewLoading() {
-  return (
-    <div className="panel advanced-empty" role="status" aria-live="polite">
-      <strong>Cargando módulo…</strong>
-      <span>Preparando la capacidad seleccionada.</span>
-    </div>
-  );
-}
-
-function DemoCapabilityNotice({ children }: { children: string }) {
-  return (
-    <div className="import-result warning" role="status">
-      <strong>Vista demostrativa.</strong> {children}
-    </div>
-  );
-}
-
 export function WorkspaceViews({
   view,
+  routeStatus,
+  settingsSection,
   store,
   search,
   status,
@@ -89,11 +76,15 @@ export function WorkspaceViews({
   onStatus,
   onPayment,
   onPromise,
+  onBulkPayment,
   onEvaluation,
   onNavigate,
+  onNavigateSettings,
   onReset,
 }: {
   view: ViewName;
+  routeStatus: WorkspaceRouteStatus;
+  settingsSection: SettingsSection;
   store: CobraClaroStore;
   search: string;
   status: InvoiceFilter;
@@ -101,10 +92,16 @@ export function WorkspaceViews({
   onStatus: (value: InvoiceFilter) => void;
   onPayment: (invoiceId: string) => void;
   onPromise: (invoiceId: string) => void;
+  onBulkPayment?: (
+    invoiceIds: string[],
+    method: PaymentMethod,
+    reference: string,
+  ) => Promise<void>;
   onEvaluation: (
     evaluation: Omit<CreditEvaluation, "id" | "createdAt">,
   ) => Promise<CreditEvaluationDecision>;
   onNavigate: (view: ViewName) => void;
+  onNavigateSettings: (section: SettingsSection) => void;
   onReset: () => Promise<void>;
 }) {
   const {
@@ -122,6 +119,12 @@ export function WorkspaceViews({
     loadInvoicePage,
     loadClientPage,
   } = store;
+  if (routeStatus !== "matched") {
+    return <RouteFallback
+      status={routeStatus}
+      onContinue={() => onNavigate(view)}
+    />;
+  }
   const sharedInvoiceProps = {
     clients,
     invoices,
@@ -140,10 +143,9 @@ export function WorkspaceViews({
     portfolioSummary,
     portfolioWindow,
   };
-
   return (
     <CapabilityBoundary key={view} capability={view}>
-      <Suspense fallback={<ViewLoading />}>
+      <Suspense fallback={<ViewLoading label={navigationForView(view).title} />}>
         <>
           {view === "dashboard" && (
             <DashboardView
@@ -151,6 +153,7 @@ export function WorkspaceViews({
               collectionTasks={store.collectionTasks}
               invoiceDisputes={store.invoiceDisputes}
               weeklyValueReport={store.weeklyValueReport}
+              userRole={store.user?.role}
               onEvaluation={onEvaluation}
               onOpenOperations={() => onNavigate("operations")}
             />
@@ -161,6 +164,7 @@ export function WorkspaceViews({
               invoicePage={invoicePage}
               invoicePageLoading={invoicePageLoading}
               loadInvoicePage={loadInvoicePage}
+              onBulkPayment={onBulkPayment}
             />
           )}
           {view === "clients" && (
@@ -195,15 +199,13 @@ export function WorkspaceViews({
               <CustomerPortalView />
             </>
           )}
-          {view === "automation" && (
-            <>
-              <AutomationView />
-            </>
-          )}
+          {view === "automation" && <AutomationView />}
           {view === "analytics" && <AnalyticsView />}
           {view === "vision" && <VisionView />}
           {view === "settings" && (
             <SettingsView
+              section={settingsSection}
+              onSectionChange={onNavigateSettings}
               onReset={onReset}
               onOpenVision={() => onNavigate("vision")}
             />

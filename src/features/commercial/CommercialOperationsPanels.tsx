@@ -194,11 +194,16 @@ export function CommercialOperationsPanels({ store, busy, run }: Props) {
         <div className="commercial-list">
           {store.administrativeAudit.map((entry) => (
             <article key={entry.id}><div><strong>{entry.action}</strong>
-              <small>{entry.actorName} · {entry.entityType}</small></div>
-              <time>{new Date(entry.createdAt).toLocaleDateString(
+              <small>{entry.actorName} · {entry.entityType} · {entry.entityId}</small></div>
+              <time dateTime={entry.createdAt} title={new Date(entry.createdAt).toLocaleString(
+                store.region.locale,
+              )}>{new Date(entry.createdAt).toLocaleDateString(
                 store.region.locale,
               )}</time></article>
           ))}
+          {!store.administrativeAudit.length && (
+            <p>Sin cambios administrativos registrados en este periodo.</p>
+          )}
         </div>
       </section>
     </>

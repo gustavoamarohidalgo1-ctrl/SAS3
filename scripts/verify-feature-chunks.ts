@@ -7,6 +7,7 @@ type ManifestEntry = {
   isDynamicEntry?: boolean;
   isEntry?: boolean;
   src?: string;
+  css?: string[];
 };
 
 const manifestPath = join(process.cwd(), "dist/.vite/manifest.json");
@@ -41,9 +42,13 @@ const appEntry = Object.values(manifest).find((candidate) => candidate.isEntry);
 if (!appEntry) fail("no se encontró el entrypoint de la aplicación");
 
 const featureEntries = featureSources.map((source) => {
+  const chunkName = source.split("/").at(-1)?.replace(/\.tsx$/u, "");
   const candidate =
     manifest[source] ??
-    Object.values(manifest).find((value) => value.src === source);
+    Object.values(manifest).find((value) => value.src === source) ??
+    Object.values(manifest).find((value) =>
+      value.isDynamicEntry && value.name === chunkName,
+    );
   if (!candidate) fail(`falta ${source} en el manifiesto`);
   if (!candidate.isDynamicEntry) {
     fail(`${source} dejó de ser una entrada dinámica`);
@@ -61,7 +66,7 @@ if (distinctChunks.size !== featureSources.length) {
   fail("dos o más capacidades volvieron a compartir el mismo entrypoint");
 }
 
-const maxFeatureBytes = 100 * 1024;
+const maxFeatureBytes = 60 * 1024;
 for (const { source, entry } of featureEntries) {
   const bytes = assetBytes(entry);
   if (bytes > maxFeatureBytes) {
@@ -69,12 +74,20 @@ for (const { source, entry } of featureEntries) {
   }
 }
 
-const maxInitialBytes = 280 * 1024;
+const maxInitialBytes = 230 * 1024;
 const initialBytes = assetBytes(appEntry);
 if (initialBytes > maxInitialBytes) {
   fail(
     `el entrypoint inicial pesa ${initialBytes} bytes; el límite es ${maxInitialBytes}`,
   );
+}
+
+const cssAssets = new Set(Object.values(manifest).flatMap((entry) => entry.css ?? []));
+const cssBytes = [...cssAssets].reduce((total, file) =>
+  total + statSync(join(process.cwd(), "dist", file)).size, 0);
+const maxCssBytes = 235 * 1024;
+if (cssBytes > maxCssBytes) {
+  fail(`el CSS total pesa ${cssBytes} bytes; el límite es ${maxCssBytes}`);
 }
 
 console.log(
@@ -88,6 +101,8 @@ console.log(
         ...featureEntries.map(({ entry }) => assetBytes(entry)),
       ),
       featureBudgetBytes: maxFeatureBytes,
+      cssBytes,
+      cssBudgetBytes: maxCssBytes,
     },
     null,
     2,

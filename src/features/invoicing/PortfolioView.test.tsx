@@ -82,6 +82,9 @@ describe("PortfolioView", () => {
     renderPortfolio();
     expect(screen.getByText("Por cobrar")).toBeTruthy();
     expect(screen.getByText("Vencido")).toBeTruthy();
+    expect(screen.getByRole("progressbar", {
+      name: "Índice de salud de cartera",
+    })).toBeTruthy();
     expect(await screen.findByText(/página 1/)).toBeTruthy();
   });
 });

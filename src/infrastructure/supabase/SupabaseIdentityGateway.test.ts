@@ -69,6 +69,13 @@ describe("SupabaseIdentityGateway", () => {
     ).rejects.toBe(error);
   });
 
+  it("revoca las demás sesiones sin cerrar la actual", async () => {
+    const signOut = vi.fn().mockResolvedValue({ error: null });
+    const gateway = new SupabaseIdentityGateway({ auth: { signOut } } as unknown as SupabaseClient);
+    await expect(gateway.terminateOtherSessions()).resolves.toBeUndefined();
+    expect(signOut).toHaveBeenCalledWith({ scope: "others" });
+  });
+
   it("administra TOTP y eleva la sesión a aal2", async () => {
     const getAuthenticatorAssuranceLevel = vi
       .fn()

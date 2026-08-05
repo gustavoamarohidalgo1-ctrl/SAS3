@@ -4,6 +4,19 @@ export interface ConfigurationIssue {
 }
 
 const regions = new Set(["south-america-west", "north-america"]);
+const pilotCapabilities = new Set([
+  "dashboard",
+  "portfolio",
+  "clients",
+  "commercial",
+  "messages",
+  "operations",
+  "portal",
+  "automation",
+  "analytics",
+  "vision",
+  "settings",
+]);
 
 // Workers programados con secreto propio (véase docs/WORKER_SCHEDULING.md).
 const workerSecretVariables = [
@@ -139,7 +152,34 @@ export function validatePilotConfiguration(
     });
   }
 
+  const configuredCapabilities = value(env, "VITE_PILOT_CAPABILITIES")
+    .split(",")
+    .map((capability) => capability.trim())
+    .filter(Boolean);
+  if (configuredCapabilities.length === 0) {
+    issues.push({
+      variable: "VITE_PILOT_CAPABILITIES",
+      message: "debe declarar explícitamente el alcance visible del piloto",
+    });
+  } else {
+    const unknown = configuredCapabilities.filter(
+      (capability) => !pilotCapabilities.has(capability),
+    );
+    if (unknown.length > 0) {
+      issues.push({
+        variable: "VITE_PILOT_CAPABILITIES",
+        message: `contiene capacidades desconocidas: ${unknown.join(", ")}`,
+      });
+    }
+  }
+
   if (options.requireWhatsApp) {
+    if (!configuredCapabilities.includes("messages")) {
+      issues.push({
+        variable: "VITE_PILOT_CAPABILITIES",
+        message: "debe incluir messages cuando WhatsApp forma parte del piloto",
+      });
+    }
     requireValue(env, issues, "META_VERIFY_TOKEN", 16);
     requireValue(env, issues, "META_APP_SECRET", 16);
     const brokerConfigured = hasValidCredentialMap(

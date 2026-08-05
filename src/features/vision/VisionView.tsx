@@ -15,6 +15,7 @@ import {
   Users,
   WalletCards,
 } from "lucide-react";
+import { scopedStorageKey, usePersistenceScope } from "../../shared/hooks/PersistenceScopeContext";
 
 interface VisionMetrics {
   companies: number;
@@ -142,12 +143,15 @@ function ProgressMetric({
 }
 
 export function VisionView() {
+  const persistenceScope = usePersistenceScope();
+  const metricsKey = scopedStorageKey(METRICS_KEY, persistenceScope);
+  const milestonesKey = scopedStorageKey(MILESTONES_KEY, persistenceScope);
   const [metrics, setMetrics] = useState<VisionMetrics>(() =>
-    readLocal(METRICS_KEY, defaultMetrics),
+    readLocal(metricsKey, defaultMetrics),
   );
   const [draft, setDraft] = useState(metrics);
   const [milestones, setMilestones] = useState<Milestone[]>(() =>
-    readLocal(MILESTONES_KEY, defaultMilestones),
+    readLocal(milestonesKey, defaultMilestones),
   );
   const [saved, setSaved] = useState(false);
 
@@ -159,7 +163,7 @@ export function VisionView() {
 
   function saveMetrics() {
     setMetrics(draft);
-    localStorage.setItem(METRICS_KEY, JSON.stringify(draft));
+    try { localStorage.setItem(metricsKey, JSON.stringify(draft)); } catch { /* opcional */ }
     setSaved(true);
     window.setTimeout(() => setSaved(false), 1800);
   }
@@ -169,7 +173,7 @@ export function VisionView() {
       item.year === year ? { ...item, completed: !item.completed } : item,
     );
     setMilestones(next);
-    localStorage.setItem(MILESTONES_KEY, JSON.stringify(next));
+    try { localStorage.setItem(milestonesKey, JSON.stringify(next)); } catch { /* opcional */ }
   }
 
   return (

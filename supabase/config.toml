@@ -67,9 +67,45 @@ verify_jwt = false
 [functions.process-template-submissions]
 verify_jwt = false
 
+# auth: worker-secret
+[functions.process-payment-refunds]
+verify_jwt = false
+
+# auth: worker-secret; además publica raíces en un servicio HTTPS externo
+[functions.anchor-financial-audit]
+verify_jwt = false
+
+# auth: worker-secret; ingesta liquidaciones y registra salud del proveedor
+[functions.process-payment-settlements]
+verify_jwt = false
+
+# auth: worker-secret; sonda sintética y certificación del sandbox
+[functions.probe-financial-providers]
+verify_jwt = false
+
+# auth: worker-secret; exportaciones contables y evidencia firmada
+[functions.process-financial-exports]
+verify_jwt = false
+
+# auth: worker-secret; particiones futuras y archivado financiero
+[functions.maintain-financial-storage]
+verify_jwt = false
+
+# auth: worker-secret; backtests, reportes y entregas de plataforma
+[functions.process-platform-automation]
+verify_jwt = false
+
 # auth: meta-signature (firma HMAC-SHA256 de Meta en x-hub-signature-256)
 [functions.whatsapp-webhook]
 verify_jwt = false
+
+# auth: payment-signature (HMAC-SHA256 en x-payment-signature)
+[functions.payment-webhook]
+verify_jwt = false
+
+# auth: user-jwt (creación de intento autorizada por RLS/RPC)
+[functions.create-payment-intent]
+verify_jwt = true
 
 # auth: provisioning-secret (x-provisioning-secret con comparación en tiempo constante)
 [functions.provision-organization]

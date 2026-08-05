@@ -5,18 +5,16 @@ import { useAutomationCapability } from "../../application/providers/CobraClaroC
 import type { CollectionRule } from "../../domain/models";
 import { collectionChannelLabel, initialLocalStrategies } from "./localAutomation";
 import { RuleEditor } from "./RuleEditor";
+import { AutomationGovernanceCenter, VisualWorkflowBuilder } from "./VisualWorkflowBuilder";
+import { LocalDraftNotice } from "../../shared/components/LocalDraftNotice";
 export function AutomationView() {
-  const { runtime, collectionRules, messageTemplates, saveCollectionRule } =
-    useAutomationCapability();
+  const { runtime, collectionRules, messageTemplates, saveCollectionRule } = useAutomationCapability();
   const [busyId, setBusyId] = useState<string>();
   const [error, setError] = useState<string>();
   const [editing, setEditing] = useState<CollectionRule | null>();
-  const [localStrategies, setLocalStrategies] = usePersistentList<CollectionRule>(
-    "cobraclaro-strategies",
-    initialLocalStrategies,
-  );
-  const strategies =
-    runtime === "supabase" ? collectionRules : localStrategies;
+  const [localStrategies, setLocalStrategies] =
+    usePersistentList<CollectionRule>("cobraclaro-strategies", initialLocalStrategies);
+  const strategies = runtime === "supabase" ? collectionRules : localStrategies;
   async function persist(strategy: CollectionRule) {
     setBusyId(strategy.id);
     setError(undefined);
@@ -40,8 +38,7 @@ export function AutomationView() {
       setBusyId(undefined);
     }
   }
-
-  return (
+  return (<>
     <section className="panel advanced-panel">
       <div className="advanced-heading">
         <div>
@@ -145,5 +142,8 @@ export function AutomationView() {
         </div>
       </div>
     </section>
-  );
-}
+    {runtime === "supabase" && <LocalDraftNotice>El constructor visual y su
+      gobierno son borradores locales; solo la secuencia superior se publica.</LocalDraftNotice>}
+    <VisualWorkflowBuilder />
+    <AutomationGovernanceCenter />
+  </>); }

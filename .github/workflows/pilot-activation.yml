@@ -28,6 +28,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Validate required configuration
+        env:
+          PILOT_DATABASE_URL: ${{ secrets.PILOT_DATABASE_URL }}
+          PILOT_ORGANIZATION_ID: ${{ secrets.PILOT_ORGANIZATION_ID }}
+        run: |
+          missing=""
+          for var in PILOT_DATABASE_URL PILOT_ORGANIZATION_ID; do
+            if [ -z "${!var}" ]; then missing="$missing $var"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::PILOT_ACTIVATION_CHECK_ENABLED está en 'true' pero faltan secretos requeridos:$missing. Configúralos o desactiva el chequeo."
+            exit 1
+          fi
       - name: Check pilot activation events
         run: npm exec -- tsx scripts/check-pilot-activation.ts
         env:

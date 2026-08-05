@@ -10,6 +10,7 @@ type ExtendedActions = Pick<
   | "verifyTotp"
   | "login"
   | "logout"
+  | "terminateOtherSessions"
   | "recordWhatsappConsent"
   | "createSalesOrder"
   | "reviewSalesOrder"
@@ -63,6 +64,9 @@ export function createLocalExtendedActions({
     },
     async logout() {
       setUser(null);
+    },
+    async terminateOtherSessions() {
+      throw new Error("El cierre remoto requiere el runtime autoritativo.");
     },
     async recordWhatsappConsent() {
       throw new Error("El consentimiento auditable requiere Supabase.");

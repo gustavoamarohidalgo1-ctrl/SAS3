@@ -50,6 +50,14 @@ describe("command API v1 contract", () => {
 
   it.each([
     {
+      path: "bulk-payments",
+      body: {
+        payments: [{ invoiceId, amount: 100, currency: "PEN" }],
+        method: "transfer",
+      },
+      rpc: "register_bulk_payment",
+    },
+    {
       path: "payments",
       body: {
         invoiceId,
@@ -136,5 +144,19 @@ describe("command API v1 contract", () => {
         { clientId, requestedAmount: 1, currency: "PEN" },
       ),
     ).toThrow("query parameters");
+  });
+
+  it("rechaza facturas repetidas en un lote", () => {
+    expect(() => parseCommandApiRequest(
+      new URL("https://api.test/command-api-v1/bulk-payments"),
+      key,
+      {
+        payments: [
+          { invoiceId, amount: 10, currency: "PEN" },
+          { invoiceId, amount: 10, currency: "PEN" },
+        ],
+        method: "cash",
+      },
+    )).toThrow("duplicadas");
   });
 });

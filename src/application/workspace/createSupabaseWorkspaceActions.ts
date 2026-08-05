@@ -15,6 +15,7 @@ import type { CurrentUser, Invoice } from "../../domain/models";
 import type { OrganizationContext } from "../../domain/contracts/OrganizationGateway";
 import type { CobraClaroStore } from "../providers/CobraClaroContext";
 import { createSupabaseOperationalActions } from "./createSupabaseOperationalActions";
+import { createSupabasePaymentActions } from "./createSupabasePaymentActions";
 import { runSupabaseCsvImport } from "./runSupabaseCsvImport";
 import { ApplicationError } from "../../domain/errors/ApplicationError";
 
@@ -22,6 +23,7 @@ export type SupabaseWorkspaceActions = Pick<
   CobraClaroStore,
   | "createInvoice"
   | "registerPayment"
+  | "registerBulkPayments"
   | "registerPromise"
   | "addEvaluation"
   | "importCsv"
@@ -53,10 +55,6 @@ export interface SupabaseWorkspaceActionDependencies {
   todayForTimeZone: (timezone: string) => string;
 }
 
-function invoiceNotFound() {
-  return new ApplicationError("INVOICE_NOT_FOUND", "La factura no existe.", 404);
-}
-
 export function createSupabaseWorkspaceActions({
   commandGateway,
   apiClientGateway,
@@ -86,8 +84,12 @@ export function createSupabaseWorkspaceActions({
   const operationalActions = createSupabaseOperationalActions(
     { commandGateway, user, workspace, createId },
   );
+  const paymentActions = createSupabasePaymentActions({
+    commandGateway, createId, invoices, user, workspaceLoaded: Boolean(workspace),
+  });
   return {
     ...operationalActions,
+    ...paymentActions,
     async createInvoice(invoice) {
       authorize(user, "invoice:create");
       requireWorkspace();
@@ -101,33 +103,6 @@ export function createSupabaseWorkspaceActions({
         dueAt: invoice.dueAt,
         amount: invoice.amount,
         currency: loadedOrganization.region.currency,
-      });
-    },
-    async registerPayment(invoiceId, amount, method, reference) {
-      authorize(user, "payment:register");
-      requireWorkspace();
-      const invoice = invoices.find((item) => item.id === invoiceId);
-      if (!invoice) throw invoiceNotFound();
-      await commandGateway.registerPayment({
-        commandId: createId(),
-        invoiceId,
-        amount,
-        currency: invoice.currency,
-        method,
-        reference,
-      });
-    },
-    async registerPromise(invoiceId, promisedFor, promisedAmount, note) {
-      authorize(user, "promise:register");
-      const invoice = invoices.find((item) => item.id === invoiceId);
-      if (!invoice) throw invoiceNotFound();
-      await commandGateway.registerPromise({
-        commandId: createId(),
-        invoiceId,
-        promisedFor,
-        promisedAmount,
-        currency: invoice.currency,
-        note,
       });
     },
     async addEvaluation(evaluation) {

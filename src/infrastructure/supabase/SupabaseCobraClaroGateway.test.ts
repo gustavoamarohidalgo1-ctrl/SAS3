@@ -194,6 +194,20 @@ describe("SupabaseCobraClaroGateway", () => {
           templateDrafts: [],
         });
       }
+      if (name === "workspace_operational_health") {
+        return ok({
+          computedAt: "2026-07-27T12:00:00Z",
+          outboxPending: 2,
+          outboxOldestSeconds: 60,
+          messagesQueued: 1,
+          pendingApprovals: 3,
+          recentProviderFailures: 0,
+          documentsPending: 4,
+          recentDocumentFailures: 0,
+          openReconciliationExceptions: 0,
+          deadLetters: 0,
+        });
+      }
       return ok({
         currency: "PEN",
         openInvoiceCount: 1,
@@ -247,6 +261,11 @@ describe("SupabaseCobraClaroGateway", () => {
       watchClients: 0,
       criticalClients: 0,
       computedAt: "2026-07-27T12:00:00Z",
+    });
+    expect(workspace.operationalHealth).toMatchObject({
+      outboxPending: 2,
+      pendingApprovals: 3,
+      documentsPending: 4,
     });
     expect(workspace.taxDocuments[0]).toEqual({
       id: "staged-1",

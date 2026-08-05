@@ -1,5 +1,4 @@
-import { useMemo } from "react";
-import { ChevronDown } from "lucide-react";
+import { useMemo, useState } from "react";
 import { addAmounts } from "../../../domain/money";
 import {
   daysFromDue,
@@ -19,26 +18,28 @@ export function PortfolioChart({
   currency: CurrencyCode;
   today: string;
 }) {
+  const [metric, setMetric] = useState<"amount" | "count">("amount");
   const buckets = useMemo(() => {
     const open = invoices.filter((invoice) =>
       ["pending", "promised"].includes(invoice.status),
     );
-    const totals = [0, 0, 0, 0];
+    const amounts = [0, 0, 0, 0];
+    const counts = [0, 0, 0, 0];
     open.forEach((invoice) => {
       const delay = daysFromDue(invoice.dueAt, today);
-      if (delay <= 0) totals[0] += outstanding(invoice);
-      else if (delay <= 15) totals[1] += outstanding(invoice);
-      else if (delay <= 30) totals[2] += outstanding(invoice);
-      else totals[3] += outstanding(invoice);
+      const bucket = delay <= 0 ? 0 : delay <= 15 ? 1 : delay <= 30 ? 2 : 3;
+      amounts[bucket] += outstanding(invoice);
+      counts[bucket] += 1;
     });
-    return totals;
+    return { amounts, counts };
   }, [invoices, today]);
-  const max = Math.max(...buckets, 1);
+  const values = metric === "amount" ? buckets.amounts : buckets.counts;
+  const max = Math.max(...values, 1);
   const data = [
-    { label: "Por vencer", value: buckets[0], tone: "teal" },
-    { label: "1–15 días", value: buckets[1], tone: "lime" },
-    { label: "16–30 días", value: buckets[2], tone: "amber" },
-    { label: "+30 días", value: buckets[3], tone: "coral" },
+    { label: "Por vencer", value: values[0], tone: "teal" },
+    { label: "1–15 días", value: values[1], tone: "lime" },
+    { label: "16–30 días", value: values[2], tone: "amber" },
+    { label: "+30 días", value: values[3], tone: "coral" },
   ];
 
   return (
@@ -48,18 +49,28 @@ export function PortfolioChart({
           <span className="eyebrow">SALUD DE CARTERA</span>
           <h2>Antigüedad de saldos</h2>
         </div>
-        <button className="ghost-button">
-          Últimos 30 días <ChevronDown size={15} />
-        </button>
+        <div className="chart-metric-switch" aria-label="Métrica del gráfico">
+          <button className={metric === "amount" ? "active" : ""}
+            aria-pressed={metric === "amount"} onClick={() => setMetric("amount")}>
+            Monto
+          </button>
+          <button className={metric === "count" ? "active" : ""}
+            aria-pressed={metric === "count"} onClick={() => setMetric("count")}>
+            Facturas
+          </button>
+        </div>
       </div>
       <div className="bar-chart">
         {data.map((item) => (
           <div className="bar-column" key={item.label}>
             <span className="bar-value">
-              {formatCompactMoney(item.value, currency)}
+              {metric === "amount"
+                ? formatCompactMoney(item.value, currency)
+                : `${item.value} ${item.value === 1 ? "factura" : "facturas"}`}
             </span>
             <svg
-              aria-hidden="true"
+              role="img"
+              aria-label={`${item.label}: ${metric === "amount" ? formatCompactMoney(item.value, currency) : item.value}`}
               className="bar-track"
               preserveAspectRatio="none"
               viewBox="0 0 20 100"
@@ -83,10 +94,10 @@ export function PortfolioChart({
           <span>Cartera sana</span>
           <strong>
             {Math.round(
-              (buckets[0] /
+              (buckets.amounts[0] /
                 Math.max(
                   1,
-                  buckets.reduce((total, value) => total + value),
+                  buckets.amounts.reduce((total, value) => total + value),
                 )) *
                 100,
             )}
@@ -98,7 +109,7 @@ export function PortfolioChart({
           <span>En riesgo</span>
           <strong>
             {formatCompactMoney(
-              addAmounts([buckets[2], buckets[3]], currency),
+              addAmounts([buckets.amounts[2], buckets.amounts[3]], currency),
               currency,
             )}
           </strong>

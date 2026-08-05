@@ -49,6 +49,12 @@ export interface RegisterPaymentInput {
   reference?: string;
 }
 
+export interface RegisterBulkPaymentInput {
+  payments: Array<Pick<RegisterPaymentInput, "invoiceId" | "amount" | "currency">>;
+  method: PaymentMethod;
+  reference?: string;
+}
+
 export interface RegisterPromiseInput {
   invoiceId: string;
   promisedFor: string;
@@ -73,6 +79,11 @@ export interface RegisterPaymentResult {
   invoiceId: string;
   remainingBalance: number;
   eventId: string;
+}
+
+export interface RegisterBulkPaymentResult {
+  count: number;
+  payments: RegisterPaymentResult[];
 }
 
 export interface RegisterPromiseResult {
@@ -349,6 +360,14 @@ export class CobraClaroClient {
       invoiceId: input.invoiceId,
       amount: input.amount,
       currency: input.currency,
+      method: input.method,
+      ...(input.reference === undefined ? {} : { reference: input.reference }),
+    }, options);
+  }
+
+  registerBulkPayment(input: RegisterBulkPaymentInput, options: CommandOptions) {
+    return this.command<RegisterBulkPaymentResult>("bulk-payments", {
+      payments: input.payments,
       method: input.method,
       ...(input.reference === undefined ? {} : { reference: input.reference }),
     }, options);

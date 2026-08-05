@@ -1,26 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
-  CreateInvoiceServerCommand,
-  EnqueueTaxSyncServerCommand,
-  ImportInvoicesServerCommand,
-  RecordEvaluationServerCommand,
-  CreditEvaluationDecision,
-  RegisterPaymentServerCommand,
-  RegisterPromiseServerCommand,
-  ReviewTaxDocumentServerCommand,
-  WorkspaceCommandGateway,
-  TaxDocumentReviewResult,
-  TaxSyncResult,
-  EnqueueBankSyncServerCommand,
-  BankSyncResult,
-  ReviewBankMovementServerCommand,
-  BankMovementReviewResult,
-  CompleteCollectionTaskCommand,
-  CreateInvoiceDisputeCommand,
-  SaveCollectionRuleCommand,
-  SaveClientCommand,
-  ArchiveClientCommand,
-  InviteMemberCommand,
+  CreateInvoiceServerCommand, EnqueueTaxSyncServerCommand,
+  ImportInvoicesServerCommand, RecordEvaluationServerCommand,
+  CreditEvaluationDecision, RegisterPaymentServerCommand,
+  RegisterBulkPaymentServerCommand, RegisterPromiseServerCommand,
+  ReviewTaxDocumentServerCommand, WorkspaceCommandGateway,
+  TaxDocumentReviewResult, TaxSyncResult,
+  EnqueueBankSyncServerCommand, BankSyncResult,
+  ReviewBankMovementServerCommand, BankMovementReviewResult,
+  CompleteCollectionTaskCommand, CreateInvoiceDisputeCommand,
+  SaveCollectionRuleCommand, SaveClientCommand,
+  ArchiveClientCommand, InviteMemberCommand,
   UpdateMemberRoleCommand,
   SendWhatsappMessageCommand,
   CreatePortalLinkCommand,
@@ -38,19 +28,38 @@ import type {
   SecureDocumentDownload,
 } from "../../domain/contracts/WorkspaceGateway";
 import { mapPrivacyWorkQueue } from "./SupabasePrivacyMapper";
-import { SupabaseCommercialCommandGateway } from
-  "./SupabaseCommercialCommandGateway";
+import { SupabaseCommercialCommandGateway } from "./SupabaseCommercialCommandGateway";
 import { throwIfSupabaseError } from "./publicSupabaseError";
-
-export class SupabaseWorkspaceCommandGateway
-  implements WorkspaceCommandGateway
-{
-  private readonly commercial: SupabaseCommercialCommandGateway;
-
+import { registerSupabaseBulkPayment } from "./registerSupabaseBulkPayment";
+import { SupabaseFinancialControlGateway } from "./SupabaseFinancialControlGateway";
+import { attachOperationalPlatformGateway } from "./attachOperationalPlatformGateway";
+import type { OperationalPlatformGateway } from "../../domain/contracts/OperationalPlatform";
+type PlatformMethod<K extends keyof OperationalPlatformGateway> = NonNullable<OperationalPlatformGateway[K]>;
+export class SupabaseWorkspaceCommandGateway implements WorkspaceCommandGateway {
+  private readonly commercial: SupabaseCommercialCommandGateway; private readonly financial: SupabaseFinancialControlGateway;
+  declare loadOperationalImprovementConsole: PlatformMethod<"loadOperationalImprovementConsole">; declare saveWorkspaceView: PlatformMethod<"saveWorkspaceView">; declare createOperationalWorkItem: PlatformMethod<"createOperationalWorkItem">; declare completeOperationalWorkItem: PlatformMethod<"completeOperationalWorkItem">;
+  declare requestCollectionStrategyBacktest: PlatformMethod<"requestCollectionStrategyBacktest">; declare createCollectionStrategyExperiment: PlatformMethod<"createCollectionStrategyExperiment">; declare registerTrustedDevice: PlatformMethod<"registerTrustedDevice">; declare requestJustInTimeAccess: PlatformMethod<"requestJustInTimeAccess">;
+  declare submitIntegrationApproval: PlatformMethod<"submitIntegrationApproval">; declare configureRetentionPolicy: PlatformMethod<"configureRetentionPolicy">; declare scheduleOperationalReport: PlatformMethod<"scheduleOperationalReport">; declare configureFeatureFlagLifecycle: PlatformMethod<"configureFeatureFlagLifecycle">;
+  declare configureNotificationPreferences: PlatformMethod<"configureNotificationPreferences">; declare registerPushSubscriptionReference: PlatformMethod<"registerPushSubscriptionReference">; declare configureFiscalCalendar: PlatformMethod<"configureFiscalCalendar">; declare renewPresenceLease: PlatformMethod<"renewPresenceLease">; declare loadEnterpriseEvolutionConsole: PlatformMethod<"loadEnterpriseEvolutionConsole">; declare configureEnterpriseCapability: PlatformMethod<"configureEnterpriseCapability">; declare requestEnterpriseOperation: PlatformMethod<"requestEnterpriseOperation">; declare transitionBulkOperation: PlatformMethod<"transitionBulkOperation">; declare decideEnterpriseRequest: PlatformMethod<"decideEnterpriseRequest">; declare loadStrategicExpansionConsole: PlatformMethod<"loadStrategicExpansionConsole">; declare configureStrategicCapability: PlatformMethod<"configureStrategicCapability">; declare requestStrategicOperation: PlatformMethod<"requestStrategicOperation">; declare decideStrategicRequest: PlatformMethod<"decideStrategicRequest">; declare loadNextEvolutionConsole: PlatformMethod<"loadNextEvolutionConsole">; declare configureNextEvolution: PlatformMethod<"configureNextEvolution">; declare requestNextEvolution: PlatformMethod<"requestNextEvolution">; declare decideNextEvolution: PlatformMethod<"decideNextEvolution">;
   constructor(private readonly client: SupabaseClient) {
-    this.commercial = new SupabaseCommercialCommandGateway(client);
+    this.commercial = new SupabaseCommercialCommandGateway(client); this.financial = new SupabaseFinancialControlGateway(client);
+    attachOperationalPlatformGateway(this, client);
   }
-
+  loadFinancialApprovalQueue = () => this.financial.loadFinancialApprovalQueue();
+  requestFinancialApproval: WorkspaceCommandGateway["requestFinancialApproval"] = (request) => this.financial.requestFinancialApproval(request);
+  decideFinancialApproval: WorkspaceCommandGateway["decideFinancialApproval"] = (id, decision, rationale) => this.financial.decideFinancialApproval(id, decision, rationale);
+  requestPaymentRefund: WorkspaceCommandGateway["requestPaymentRefund"] = (paymentId, amount, reason) => this.financial.requestPaymentRefund(paymentId, amount, reason);
+  submitCollectionRuleVersion: WorkspaceCommandGateway["submitCollectionRuleVersion"] = (request) => this.financial.submitCollectionRuleVersion(request);
+  loadCollectionRuleVersionQueue = () => this.financial.loadCollectionRuleVersionQueue();
+  decideCollectionRuleVersion: WorkspaceCommandGateway["decideCollectionRuleVersion"] = (id, decision, rationale) => this.financial.decideCollectionRuleVersion(id, decision, rationale);
+  detectPaymentReconciliationExceptions = () => this.financial.detectPaymentReconciliationExceptions();
+  loadFinancialOperationsConsole = () => this.financial.loadFinancialOperationsConsole();
+  closeAccountingPeriod: WorkspaceCommandGateway["closeAccountingPeriod"] = (id, reason) => this.financial.closeAccountingPeriod(id, reason);
+  reconcilePaymentSettlement: WorkspaceCommandGateway["reconcilePaymentSettlement"] = (id) => this.financial.reconcilePaymentSettlement(id);
+  requestFinancialExport: WorkspaceCommandGateway["requestFinancialExport"] = (id, erp) => this.financial.requestFinancialExport(id, erp);
+  requestFinancialEvidenceExport: WorkspaceCommandGateway["requestFinancialEvidenceExport"] = (id) => this.financial.requestFinancialEvidenceExport(id);
+  explainFinancialBlock: WorkspaceCommandGateway["explainFinancialBlock"] = (operation, amount, currency) => this.financial.explainFinancialBlock(operation, amount, currency);
+  requestFinancialArchive: WorkspaceCommandGateway["requestFinancialArchive"] = (from, to, reason) => this.financial.requestFinancialArchive(from, to, reason);
   async createInvoice(command: CreateInvoiceServerCommand): Promise<void> {
     const { error } = await this.client.rpc("create_invoice", {
       client_id: command.clientId,
@@ -63,7 +72,6 @@ export class SupabaseWorkspaceCommandGateway
     });
     throwIfSupabaseError(error);
   }
-
   async registerPayment(command: RegisterPaymentServerCommand): Promise<void> {
     const { error } = await this.client.rpc("register_payment", {
       invoice_id: command.invoiceId,
@@ -75,7 +83,9 @@ export class SupabaseWorkspaceCommandGateway
     });
     throwIfSupabaseError(error);
   }
-
+  async registerBulkPayment(command: RegisterBulkPaymentServerCommand): Promise<void> {
+    await registerSupabaseBulkPayment(this.client, command);
+  }
   async registerPromise(command: RegisterPromiseServerCommand): Promise<void> {
     const { error } = await this.client.rpc("register_payment_promise", {
       invoice_id: command.invoiceId,
@@ -87,7 +97,6 @@ export class SupabaseWorkspaceCommandGateway
     });
     throwIfSupabaseError(error);
   }
-
   async recordEvaluation(
     command: RecordEvaluationServerCommand,
   ): Promise<CreditEvaluationDecision> {
@@ -120,7 +129,6 @@ export class SupabaseWorkspaceCommandGateway
       rationale: result.rationale,
     };
   }
-
   async importInvoices(command: ImportInvoicesServerCommand): Promise<void> {
     const { error } = await this.client.rpc("import_invoices", {
       invoices: command.invoices.map((invoice) => ({
@@ -135,7 +143,6 @@ export class SupabaseWorkspaceCommandGateway
     });
     throwIfSupabaseError(error);
   }
-
   async enqueuePortfolioImport(
     command: EnqueuePortfolioImportServerCommand,
   ): Promise<PortfolioImportEnqueueResult> {
@@ -154,7 +161,6 @@ export class SupabaseWorkspaceCommandGateway
     throwIfSupabaseError(error, "No se pudo poner la importación en cola.");
     return data as PortfolioImportEnqueueResult;
   }
-
   async enqueueTaxSync(
     command: EnqueueTaxSyncServerCommand,
   ): Promise<TaxSyncResult> {
@@ -175,7 +181,6 @@ export class SupabaseWorkspaceCommandGateway
       duplicate: result.duplicate,
     };
   }
-
   async reviewTaxDocument(
     command: ReviewTaxDocumentServerCommand,
   ): Promise<TaxDocumentReviewResult> {
@@ -197,7 +202,6 @@ export class SupabaseWorkspaceCommandGateway
       invoiceId: result.invoiceId,
     };
   }
-
   async enqueueBankSync(
     command: EnqueueBankSyncServerCommand,
   ): Promise<BankSyncResult> {
@@ -218,7 +222,6 @@ export class SupabaseWorkspaceCommandGateway
       duplicate: result.duplicate,
     };
   }
-
   async reviewBankMovement(
     command: ReviewBankMovementServerCommand,
   ): Promise<BankMovementReviewResult> {

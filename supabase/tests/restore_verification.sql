@@ -41,6 +41,33 @@ begin
     raise exception 'La restauración no contiene todas las tablas críticas.';
   end if;
 
+  if to_regclass('public.financial_approval_requests') is null
+     or to_regclass('public.collection_rule_versions') is null
+     or to_regclass('public.payment_intents') is null
+     or to_regclass('public.payment_provider_events') is null
+     or to_regclass('public.payment_receipts') is null then
+    raise exception 'La restauración no contiene el plano de control financiero.';
+  end if;
+  if to_regclass('public.ledger_transactions') is null
+     or to_regclass('public.ledger_entries') is null
+     or to_regclass('public.payment_refunds') is null
+     or to_regclass('public.payment_chargebacks') is null
+     or to_regclass('public.payment_reconciliation_exceptions') is null
+     or to_regclass('public.dead_letter_events') is null
+     or to_regclass('public.audit_chain_anchors') is null
+     or to_regclass('public.financial_slo_windows') is null then
+    raise exception 'La restauración no contiene la operación financiera endurecida.';
+  end if;
+  if to_regclass('public.payment_settlements') is null
+     or to_regclass('public.payment_settlement_lines') is null
+     or to_regclass('public.accounting_periods') is null
+     or to_regclass('public.provider_circuit_breakers') is null
+     or to_regclass('public.financial_evidence_exports') is null
+     or to_regclass('public.financial_export_jobs') is null
+     or to_regclass('public.financial_incidents') is null then
+    raise exception 'La restauración no contiene la operación financiera productiva.';
+  end if;
+
   select count(*) into missing_rls
   from pg_class
   where oid in (
@@ -56,7 +83,11 @@ begin
     'public.tax_documents_staging'::regclass,
     'public.bank_connections'::regclass,
     'public.bank_sync_jobs'::regclass,
-    'public.bank_movements'::regclass
+    'public.bank_movements'::regclass,
+    'public.payment_settlements'::regclass,
+    'public.accounting_periods'::regclass,
+    'public.provider_circuit_breakers'::regclass,
+    'public.financial_export_jobs'::regclass
   )
   and not relrowsecurity;
   if missing_rls <> 0 then
@@ -67,6 +98,32 @@ begin
     'public.register_payment(uuid,numeric,text,text,text,text)'
   ) is null then
     raise exception 'Falta el RPC transaccional register_payment.';
+  end if;
+  if to_regprocedure(
+    'public.register_bulk_payment(jsonb,text,text,text)'
+  ) is null then
+    raise exception 'Falta el RPC transaccional register_bulk_payment.';
+  end if;
+  if to_regprocedure('public.request_financial_approval(text,jsonb,numeric,text,text,text)') is null
+     or to_regprocedure('public.decide_financial_approval(uuid,text,text)') is null
+     or to_regprocedure('public.prepare_payment_intent(uuid,numeric,text,text)') is null
+     or to_regprocedure('public.workspace_operational_health()') is null
+     or to_regprocedure('public.verify_workspace_audit_chain()') is null
+     or to_regprocedure('public.request_payment_refund(uuid,numeric,text)') is null
+     or to_regprocedure('public.decide_payment_refund(uuid,text,text)') is null
+     or to_regprocedure('public.claim_approved_payment_refunds(integer)') is null
+     or to_regprocedure('public.record_external_audit_anchor(uuid,bigint,text,text)') is null
+     or to_regprocedure('public.capture_financial_slo_windows()') is null then
+    raise exception 'Faltan RPC críticos del plano de control financiero.';
+  end if;
+  if to_regprocedure('public.ingest_payment_settlement(uuid,jsonb)') is null
+     or to_regprocedure('public.reconcile_payment_settlement(uuid)') is null
+     or to_regprocedure('public.close_accounting_period(uuid,text)') is null
+     or to_regprocedure('public.financial_operations_console()') is null
+     or to_regprocedure('public.request_financial_export(uuid,text)') is null
+     or to_regprocedure('public.request_financial_evidence_export(uuid)') is null
+     or to_regprocedure('public.record_payment_provider_outcome(uuid,text,boolean,text)') is null then
+    raise exception 'Faltan RPC críticos de operación financiera productiva.';
   end if;
   if to_regprocedure('public.portfolio_summary()') is null then
     raise exception 'Falta el resumen financiero autoritativo.';

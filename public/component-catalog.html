@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Catálogo visual · CobraClaro</title>
+    <style>
+      :root { color-scheme: light dark; font-family: Inter, system-ui, sans-serif; }
+      body { max-width: 920px; margin: auto; padding: 40px 20px; background: #f5f8fb; color: #102a43; }
+      header, section { margin-bottom: 18px; padding: 22px; border: 1px solid #d8e2ec; border-radius: 16px; background: #fff; }
+      h1, h2 { margin-top: 0; } .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 10px; }
+      .token { padding: 15px; border-radius: 10px; color: #fff; } .accent { background:#087e8b; } .success { background:#177245; }
+      .warning { background:#9a6700; } .danger { background:#b42318; } button { min-height:42px; padding:0 16px; border:0; border-radius:9px; background:#087e8b; color:#fff; font-weight:700; }
+      .controls { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; } .controls button { background:#e8f0f7; color:#17466d; }
+      .sample { min-height:110px; display:grid; align-content:center; gap:5px; padding:16px; border:1px solid #d8e2ec; border-radius:12px; }
+      .sample small { color:#62788c; font-weight:700; letter-spacing:.08em; } .sample strong { font-size:20px; }
+      body[data-preset="classic"] header,body[data-preset="classic"] section { box-shadow:none; }
+      body[data-preset="executive"] header,body[data-preset="executive"] section { box-shadow:0 14px 35px #17334d16; }
+      body[data-preset="contrast"] header,body[data-preset="contrast"] section,.sample { border-width:2px; border-color:#60788c; }
+      @media (prefers-color-scheme: dark) { body { background:#07131f; color:#d9e8f2; } header,section { background:#0d2030; border-color:#294256; } }
+    </style>
+  </head>
+  <body>
+    <header><small>SISTEMA DE DISEÑO</small><h1>CobraClaro</h1><p>Patrones accesibles para decisiones financieras claras y trazables.</p><div class="controls" aria-label="Preset visual"><button data-preset="classic">Clásico</button><button data-preset="executive">Ejecutivo</button><button data-preset="contrast">Alto contraste</button></div></header>
+    <section><h2>Estados semánticos</h2><div class="grid"><div class="token accent">Acción principal</div><div class="token success">Éxito</div><div class="token warning">Advertencia</div><div class="token danger">Crítico</div></div></section>
+    <section><h2>Controles</h2><p>Los estados críticos siempre incluyen texto y nunca dependen únicamente del color.</p><button>Acción accesible</button></section>
+    <section><h2>Primitives React</h2><div class="grid"><article class="sample"><small>PRODUCT SECTION HEADING</small><strong>Pulso de cartera</strong><span>Jerarquía con descripción y acciones.</span></article><article class="sample"><small>PRODUCT STATE</small><strong>Sin resultados</strong><span>Estado anunciado y recuperable.</span></article><article class="sample"><small>PRODUCT STATUS</small><strong>Operación saludable</strong><span>Texto, icono y color semántico.</span></article></div></section>
+    <section><h2>Variantes operativas</h2><div class="grid"><article class="sample"><small>DASHBOARD</small><strong>Ejecutivo / operativo</strong><span>Ordenable y presentable.</span></article><article class="sample"><small>TABLAS</small><strong>Cómoda / compacta</strong><span>Columnas, grupos y exportación.</span></article><article class="sample"><small>MARCA</small><strong>Suave / estructurada</strong><span>Color, logo y geometría.</span></article></div></section>
+    <section><h2>Principios</h2><ul><li>Foco visible y operación completa con teclado.</li><li>Contraste WCAG AA.</li><li>Autoridad remota, estado local y simulación diferenciados.</li><li>Tablas paginadas o virtualizadas.</li></ul></section>
+    <script>document.querySelectorAll('[data-preset]').forEach((button)=>button.addEventListener('click',()=>document.body.dataset.preset=button.dataset.preset));document.body.dataset.preset='executive';</script>
+  </body>
+</html>

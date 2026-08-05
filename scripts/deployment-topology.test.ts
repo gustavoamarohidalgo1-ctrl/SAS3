@@ -6,7 +6,7 @@ describe("deployment topology", () => {
     const first = buildDeploymentTopology("release-test");
     const second = buildDeploymentTopology("release-test");
     expect(first).toEqual(second);
-    expect(first.units.filter((unit) => unit.kind === "edge")).toHaveLength(20);
+    expect(first.units.filter((unit) => unit.kind === "edge")).toHaveLength(29);
     expect(first.units.find((unit) => unit.id === "web")).toMatchObject({
       deployableIndependently: false,
     });

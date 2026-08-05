@@ -10,6 +10,7 @@ import type {
 import { LocalCobraClaroProvider } from "../../application/providers/LocalCobraClaroProvider";
 import { useCobraClaro } from "../../application/providers/CobraClaroContext";
 import { SettingsView } from "./SettingsView";
+import type { SettingsSection } from "./settingsNavigation";
 
 afterEach(cleanup);
 
@@ -28,15 +29,38 @@ class MemoryRepository implements CobraClaroRepository {
 
 const noop = () => undefined;
 
-function SettingsHarness({ onReset }: { onReset: () => Promise<void> }) {
+function SettingsHarness({
+  onReset,
+  section,
+  onSectionChange,
+}: {
+  onReset: () => Promise<void>;
+  section: SettingsSection;
+  onSectionChange: (section: SettingsSection) => void;
+}) {
   useCobraClaro();
-  return <SettingsView onReset={onReset} onOpenVision={noop} />;
+  return (
+    <SettingsView
+      section={section}
+      onSectionChange={onSectionChange}
+      onReset={onReset}
+      onOpenVision={noop}
+    />
+  );
 }
 
-function renderSettings(onReset: () => Promise<void> = async () => undefined) {
+function renderSettings(
+  onReset: () => Promise<void> = async () => undefined,
+  section: SettingsSection = "general",
+  onSectionChange: (section: SettingsSection) => void = noop,
+) {
   return render(
     <LocalCobraClaroProvider repository={new MemoryRepository()}>
-      <SettingsHarness onReset={onReset} />
+      <SettingsHarness
+        onReset={onReset}
+        section={section}
+        onSectionChange={onSectionChange}
+      />
     </LocalCobraClaroProvider>,
   );
 }
@@ -70,33 +94,26 @@ describe("SettingsView", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renderiza las tarjetas principales con el provider local sin explotar", () => {
+  it("renderiza la configuración general con el provider local", async () => {
     renderSettings();
-    expect(screen.getByRole("heading", { name: "Empresa" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Empresa" })).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "Región y privacidad" }),
     ).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "Integración tributaria" }),
     ).toBeTruthy();
-    expect(
-      screen.getByRole("heading", { name: "Equipo y permisos" }),
-    ).toBeTruthy();
   });
 
-  it("muestra el plan, los paneles locales y el restablecimiento del piloto", () => {
+  it("muestra plan, apariencia y restablecimiento en la sección general", async () => {
     renderSettings();
     expect(
-      screen.getByRole("heading", { name: "Plan Crecimiento" }),
+      await screen.findByRole("heading", { name: "Plan Crecimiento" }),
     ).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Apariencia" })).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: "Autenticación reforzada" }),
-    ).toBeTruthy();
-    expect(
       screen.getByRole("heading", { name: "Restablecer piloto" }),
     ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /miembros/ })).toBeTruthy();
   });
 
   it("restablece los datos del piloto tras confirmar", async () => {
@@ -105,8 +122,44 @@ describe("SettingsView", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     renderSettings(onReset);
     await user.click(
-      screen.getByRole("button", { name: "Restablecer datos" }),
+      await screen.findByRole("button", { name: "Restablecer datos" }),
     );
     await waitFor(() => expect(onReset).toHaveBeenCalledTimes(1));
+  });
+
+  it("expone secciones navegables y comunica el cambio de ruta", async () => {
+    const user = userEvent.setup();
+    const onSectionChange = vi.fn();
+    renderSettings(async () => undefined, "general", onSectionChange);
+
+    const nav = screen.getByRole("navigation", {
+      name: "Secciones de configuración",
+    });
+    expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe("General");
+    await user.click(screen.getByRole("button", { name: "Privacidad" }));
+    expect(onSectionChange).toHaveBeenCalledWith("privacy");
+  });
+
+  it("carga por separado equipo, seguridad y privacidad", async () => {
+    const { rerender } = render(
+      <LocalCobraClaroProvider repository={new MemoryRepository()}>
+        <SettingsHarness onReset={async () => undefined} section="team" onSectionChange={noop} />
+      </LocalCobraClaroProvider>,
+    );
+    expect(await screen.findByRole("heading", { name: "Equipo y permisos" })).toBeTruthy();
+
+    rerender(
+      <LocalCobraClaroProvider repository={new MemoryRepository()}>
+        <SettingsHarness onReset={async () => undefined} section="security" onSectionChange={noop} />
+      </LocalCobraClaroProvider>,
+    );
+    expect(await screen.findByRole("heading", { name: "Autenticación reforzada" })).toBeTruthy();
+
+    rerender(
+      <LocalCobraClaroProvider repository={new MemoryRepository()}>
+        <SettingsHarness onReset={async () => undefined} section="privacy" onSectionChange={noop} />
+      </LocalCobraClaroProvider>,
+    );
+    expect(await screen.findByRole("heading", { name: "Derechos del titular" })).toBeTruthy();
   });
 });

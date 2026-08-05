@@ -65,4 +65,13 @@
 \ir migrations/202607300001_tax_document_cursor_page.sql
 \ir migrations/202607310001_activation_funnel.sql
 \ir migrations/202607310002_rls_tenant_derivation_fix.sql
+\ir migrations/202607310003_drop_legacy_worker_rpcs.sql
+\ir migrations/202608030001_atomic_bulk_payments.sql
+\ir migrations/202608030002_financial_control_plane.sql
+\ir migrations/202608030003_financial_operations_hardening.sql
+\ir migrations/202608030004_financial_production_operations.sql
+\ir migrations/202608030005_operational_intelligence_platform.sql
+\ir migrations/202608030006_enterprise_experience_and_governance.sql
+\ir migrations/202608030007_strategic_expansion_platform.sql
+\ir migrations/202608030008_next_evolution_control_plane.sql
 \quit

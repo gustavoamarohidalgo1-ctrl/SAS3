@@ -6,6 +6,7 @@ function baseActions() {
   return {
     createInvoice: vi.fn().mockResolvedValue(undefined),
     registerPayment: vi.fn().mockResolvedValue(undefined),
+    registerBulkPayments: vi.fn().mockResolvedValue(undefined),
     registerPromise: vi.fn().mockResolvedValue(undefined),
     reviewTaxDocument: vi.fn().mockResolvedValue({}),
     reviewBankMovement: vi.fn().mockResolvedValue({}),
@@ -18,6 +19,7 @@ function baseActions() {
     CobraClaroStore,
     | "createInvoice"
     | "registerPayment"
+    | "registerBulkPayments"
     | "registerPromise"
     | "reviewTaxDocument"
     | "reviewBankMovement"

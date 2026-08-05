@@ -4,6 +4,9 @@ import "./styles.css";
 import "./styles/workspace-refresh.css";
 import "./styles/professional-workspace.css";
 import "./styles/workspace-theme.css";
+import "./styles/fintech-premium.css";
+import "./styles/design-refinement.css";
+import "./styles/feature-polish.css";
 import {
   assertDemoDeploymentAllowed,
   runtimeConfig,

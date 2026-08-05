@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, ClipboardCheck, Stethoscope } from "lucide-react";
 import { buildEnvironment } from "../../config/env";
+import { scopedStorageKey, usePersistenceScope } from "../../shared/hooks/PersistenceScopeContext";
 
-const storageKey = "cobraclaro.pilot-onboarding.v1";
+const baseStorageKey = "cobraclaro.pilot-onboarding.v1";
 
 const onboardingSteps = [
   {
@@ -33,7 +34,7 @@ const onboardingSteps = [
 
 type StepId = (typeof onboardingSteps)[number]["id"];
 
-function readCompleted(): StepId[] {
+function readCompleted(storageKey: string): StepId[] {
   try {
     const value = JSON.parse(window.localStorage.getItem(storageKey) ?? "[]");
     if (!Array.isArray(value)) return [];
@@ -56,7 +57,8 @@ export function PilotOnboardingPanel({
   region: string;
   releaseId?: string;
 }) {
-  const [completed, setCompleted] = useState<StepId[]>(readCompleted);
+  const storageKey = scopedStorageKey(baseStorageKey, usePersistenceScope());
+  const [completed, setCompleted] = useState<StepId[]>(() => readCompleted(storageKey));
   const [online, setOnline] = useState(() => navigator.onLine);
   const completedSet = useMemo(() => new Set(completed), [completed]);
   const percentage = Math.round(
@@ -67,7 +69,8 @@ export function PilotOnboardingPanel({
     const next = completedSet.has(stepId)
       ? completed.filter((item) => item !== stepId)
       : [...completed, stepId];
-    window.localStorage.setItem(storageKey, JSON.stringify(next));
+    try { window.localStorage.setItem(storageKey, JSON.stringify(next)); }
+    catch { /* La lista continúa disponible durante la sesión. */ }
     setCompleted(next);
   }
 

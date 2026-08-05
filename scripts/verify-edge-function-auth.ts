@@ -38,6 +38,11 @@ const authMechanisms: Record<string, AuthMechanism> = {
       "firma HMAC-SHA256 de Meta (x-hub-signature-256 verificada con META_APP_SECRET)",
     patterns: [["validHmacSha256Signature(", "x-hub-signature-256", "META_APP_SECRET"]],
   },
+  "payment-signature": {
+    description:
+      "firma HMAC-SHA256 de pasarela (x-payment-signature y secreto por organización)",
+    patterns: [["validHmacSha256Signature(", "x-payment-signature", "configuredPaymentCredential("]],
+  },
   "user-jwt": {
     description:
       "JWT de usuario Bearer validado con requireUserJwt o delegado a RLS",
@@ -69,6 +74,7 @@ const helperExemptFunctions = new Set(["customer-portal", "read-api-v1"]);
 // Toda function con index.ts debe aparecer aquí y toda entrada debe existir.
 const expectedAuthByFunction: Record<string, string[]> = {
   "command-api-v1": ["user-jwt"],
+  "create-payment-intent": ["user-jwt"],
   "customer-portal": ["portal-session"],
   "ingest-client-telemetry": ["user-jwt"],
   "ingest-slo-window": ["slo-ingest-secret"],
@@ -77,6 +83,14 @@ const expectedAuthByFunction: Record<string, string[]> = {
   "process-collection-automation": ["worker-secret"],
   "process-messages": ["worker-secret"],
   "process-outbox": ["worker-secret"],
+  "process-payment-refunds": ["worker-secret"],
+  "process-payment-settlements": ["worker-secret"],
+  "probe-financial-providers": ["worker-secret"],
+  "process-financial-exports": ["worker-secret"],
+  "maintain-financial-storage": ["worker-secret"],
+  "process-platform-automation": ["worker-secret"],
+  "anchor-financial-audit": ["worker-secret"],
+  "payment-webhook": ["payment-signature"],
   "process-portfolio-imports": ["worker-secret"],
   "process-regional-analytics": ["worker-secret"],
   "process-retention": ["worker-secret"],

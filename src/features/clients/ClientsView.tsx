@@ -6,6 +6,7 @@ import type {
   ClientPage,
   ClientPageCursor,
   ClientPageQuery,
+  ClientPortfolioItem,
 } from "../../domain/contracts/WorkspaceGateway";
 import { useClientsCapability } from "../../application/providers/CobraClaroCapabilities";
 import { can } from "../../modules/identity/domain/permissions";
@@ -15,6 +16,8 @@ import { ClientActivityPanel } from "./ClientActivityPanel";
 import { ContactConsentForm } from "./ContactConsentForm";
 import type { Client } from "../../domain/models";
 import { useAppRouter } from "../../app/router";
+import { ClientDirectoryPagination } from "./ClientDirectoryPagination";
+import { ClientComparisonPanel } from "./ClientComparisonPanel";
 export function ClientsView({
   taxIdLabel,
   loadClientPage,
@@ -36,10 +39,12 @@ export function ClientsView({
     archiveClient,
     recordWhatsappConsent,
   } = useClientsCapability();
-  const { search: routeSearch } = useAppRouter();
+  const { pathname, search: routeSearch, navigate } = useAppRouter();
+  const routeClientId = pathname?.match(/^\/clientes\/([^/]+)$/u)?.[1];
   const [search, setSearch] = useState(() => {
     const params = new URLSearchParams(routeSearch);
-    const focused = clients.find((client) => client.id === params.get("focus"));
+    const focused = clients.find((client) =>
+      client.id === (params.get("focus") ?? routeClientId));
     return params.get("q") ?? focused?.name ?? "";
   });
   const [page, setPage] = useState<ClientPage | null>(null);
@@ -50,8 +55,8 @@ export function ClientsView({
     useState<(ClientPageCursor | undefined)[]>([undefined]);
   const [editing, setEditing] = useState<ClientDraft | null>();
   const [busy, setBusy] = useState(false);
-  const [historyClient, setHistoryClient] = useState<Client>();
   const [consentClient, setConsentClient] = useState<Client>();
+  const [localHistoryItem, setLocalHistoryItem] = useState<ClientPortfolioItem>();
   const mayManage = Boolean(user && can(user.role, "client:manage"));
   const pageSize = 24;
   const requestPage = async (
@@ -102,9 +107,10 @@ export function ClientsView({
     if (pageIndex === 0) return;
     await requestPage(cursorHistory[pageIndex - 1], pageIndex - 1);
   };
-
   const items = page?.items ?? [];
-
+  const historyItem: ClientPortfolioItem | undefined = localHistoryItem ?? items.find(
+    (item) => item.client.id === routeClientId,
+  );
   return (
     <>
       <section className="client-directory-toolbar panel">
@@ -130,7 +136,7 @@ export function ClientsView({
           </button>
         )}
       </section>
-
+      <ClientComparisonPanel items={items} />
       {editing !== undefined && (
         <ClientForm
           client={
@@ -173,7 +179,6 @@ export function ClientsView({
           }}
         />
       )}
-
       <div className="client-grid" aria-busy={loading}>
         {items.map((item) => (
           <ClientCard
@@ -198,18 +203,23 @@ export function ClientsView({
                 )
                 .finally(() => setBusy(false));
             }}
-            onHistory={() => setHistoryClient(item.client)}
+            onHistory={() => typeof navigate === "function"
+              ? navigate(`/clientes/${item.client.id}`) : setLocalHistoryItem(item)}
             onConsent={runtime === "supabase"
               ? () => setConsentClient(item.client) : undefined}
           />
         ))}
       </div>
-      {historyClient && (
+      {historyItem && (
         <ClientActivityPanel
-          client={historyClient}
+          client={historyItem.client}
+          portfolioItem={historyItem}
           locale={locale}
           loadPage={loadClientActivityPage}
-          onClose={() => setHistoryClient(undefined)}
+          onClose={() => {
+            setLocalHistoryItem(undefined);
+            if (routeClientId) navigate("/clientes");
+          }}
         />
       )}
 
@@ -217,33 +227,23 @@ export function ClientsView({
         <div className="empty-state panel">
           <FileText size={30} />
           <strong>No encontramos clientes</strong>
-          <span>Prueba con otro nombre o identificador fiscal.</span>
+          <span>{search ? "Prueba con otro nombre o identificador fiscal." :
+            "Crea tu primer cliente para empezar a construir su historial financiero."}</span>
+          {mayManage && !search && <button className="primary-button"
+            onClick={() => setEditing(null)}><Plus size={16} /> Crear primer cliente</button>}
         </div>
       )}
       {items.length === 0 && loading && (
-        <div className="empty-state panel">
-          <strong>Consultando el directorio autoritativo…</strong>
+        <div className="client-directory-skeleton" role="status" aria-label="Cargando clientes">
+          {Array.from({ length: 6 }, (_, index) => <div className="client-card-skeleton" key={index}>
+            <span className="skeleton-avatar" /><span className="skeleton-copy wide" />
+            <span className="skeleton-copy" /><div><span /><span /></div>
+          </div>)}
         </div>
       )}
-      <div className="portfolio-pagination" aria-live="polite">
-        <span>{error || `Página ${pageIndex + 1}`}</span>
-        <div>
-          <button
-            type="button"
-            disabled={pageIndex === 0 || loading}
-            onClick={() => void previous()}
-          >
-            Anterior
-          </button>
-          <button
-            type="button"
-            disabled={!page?.hasMore || loading}
-            onClick={() => void next()}
-          >
-            {loading ? "Consultando…" : "Siguiente"}
-          </button>
-        </div>
-      </div>
+      <ClientDirectoryPagination pageIndex={pageIndex} loading={loading}
+        hasMore={Boolean(page?.hasMore)} error={error}
+        onPrevious={previous} onNext={next} />
     </>
   );
 }

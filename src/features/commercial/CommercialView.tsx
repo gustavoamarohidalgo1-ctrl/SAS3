@@ -95,6 +95,7 @@ export function CommercialView() {
         <label className="table-search">
           <Search size={16} aria-hidden="true" />
           <input value={query} onChange={(event) => setQuery(event.target.value)}
+            aria-label="Buscar operaciones comerciales"
             placeholder="Cliente, RUC, factura, pedido o auditoría…" />
         </label>
         {normalizedQuery.length >= 2 && (

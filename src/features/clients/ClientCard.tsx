@@ -81,21 +81,23 @@ export function ClientCard({
           ? "consentimiento vigente"
           : "sin consentimiento"}
       </small>
-      <button
-        className="client-message"
-        disabled={!client.phone || client.doNotContact}
-        onClick={() => void navigator.clipboard?.writeText(client.phone)}
-        title="Copia el teléfono para iniciar una conversación autorizada"
-      >
-        <MessageCircle size={16} /> Copiar teléfono
-      </button>
-      <button
-        type="button"
-        className="client-message"
-        onClick={onHistory}
-      >
-        <Clock3 size={16} /> Ver historial
-      </button>
+      <div className="client-primary-actions">
+        <button
+          className="client-message"
+          disabled={!client.phone || client.doNotContact}
+          onClick={() => void navigator.clipboard?.writeText(client.phone)}
+          title="Copia el teléfono para iniciar una conversación autorizada"
+        >
+          <MessageCircle size={16} /> Copiar teléfono
+        </button>
+        <button
+          type="button"
+          className="client-message"
+          onClick={onHistory}
+        >
+          <Clock3 size={16} /> Ver historial
+        </button>
+      </div>
       {mayManage && (
         <div className="client-admin-actions">
           {onConsent && (

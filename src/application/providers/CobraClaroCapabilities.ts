@@ -40,15 +40,20 @@ export function useAutomationCapability() {
 }
 
 export function useAnalyticsCapability() {
-  const { subscription, region } = useCobraClaroSession();
-  const { portfolioSummary, clientRiskSummary, loadActivationFunnel } =
+  const { subscription, region, currency, today, runtime } = useCobraClaroSession();
+  const { portfolioSummary, clientRiskSummary, loadActivationFunnel,
+    clients, invoices, payments, promises } =
     useCobraClaroPortfolio();
+  const { collectionTasks, invoiceDisputes, teamMembers } = useCobraClaroOperations();
   return {
     portfolioSummary,
     clientRiskSummary,
     subscription,
+    runtime,
     region,
     loadActivationFunnel,
+    currency, today, clients, invoices, payments, promises,
+    collectionTasks, invoiceDisputes, teamMembers,
   };
 }
 

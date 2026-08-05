@@ -38,3 +38,14 @@ as $$
     '{}'::jsonb
   )
 $$;
+
+create or replace function auth.role()
+returns text
+language sql
+stable
+as $$
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    auth.jwt()->>'role'
+  )
+$$;

@@ -126,6 +126,7 @@ function commandGateway(): WorkspaceCommandGateway {
   return {
     createInvoice: vi.fn().mockResolvedValue(undefined),
     registerPayment: vi.fn().mockResolvedValue(undefined),
+    registerBulkPayment: vi.fn().mockResolvedValue(undefined),
     registerPromise: vi.fn().mockResolvedValue(undefined),
     recordEvaluation: vi.fn().mockResolvedValue({
       evaluationId: "evaluation-1",
@@ -250,6 +251,7 @@ describe("acciones del workspace Supabase", () => {
       "transfer",
       "BCP-001",
     );
+    await actions.registerBulkPayments([invoice.id], "transfer", "LOTE-1");
     await actions.registerPromise(invoice.id, "2026-08-05", 300, "Confirmada");
 
     expect(deps.commandGateway.createInvoice).toHaveBeenCalledWith({
@@ -269,8 +271,18 @@ describe("acciones del workspace Supabase", () => {
       method: "transfer",
       reference: "BCP-001",
     });
-    expect(deps.commandGateway.registerPromise).toHaveBeenCalledWith({
+    expect(deps.commandGateway.registerBulkPayment).toHaveBeenCalledWith({
       commandId: "command-3",
+      payments: [{
+        invoiceId: invoice.id,
+        amount: 1000,
+        currency: "PEN",
+      }],
+      method: "transfer",
+      reference: "LOTE-1",
+    });
+    expect(deps.commandGateway.registerPromise).toHaveBeenCalledWith({
+      commandId: "command-4",
       invoiceId: invoice.id,
       promisedFor: "2026-08-05",
       promisedAmount: 300,

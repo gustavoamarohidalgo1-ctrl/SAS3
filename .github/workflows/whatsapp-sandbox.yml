@@ -1,0 +1,47 @@
+name: WhatsApp sandbox health
+
+on:
+  schedule:
+    - cron: "47 8 * * 2"
+  workflow_dispatch:
+    inputs:
+      send_message:
+        description: Enviar una plantilla al destinatario sintético configurado
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whatsapp-sandbox-health
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: vars.WHATSAPP_SANDBOX_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: whatsapp-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Verify local provider contracts
+        run: npm run test:provider-sandbox
+      - name: Verify Meta number and webhook
+        run: npm run check:whatsapp-sandbox
+        env:
+          META_WHATSAPP_TOKEN: ${{ secrets.META_WHATSAPP_TOKEN }}
+          META_PHONE_NUMBER_ID: ${{ secrets.META_PHONE_NUMBER_ID }}
+          META_GRAPH_API_VERSION: ${{ vars.META_GRAPH_API_VERSION }}
+          META_VERIFY_TOKEN: ${{ secrets.META_VERIFY_TOKEN }}
+          WHATSAPP_WEBHOOK_URL: ${{ vars.WHATSAPP_WEBHOOK_URL }}
+          WHATSAPP_SANDBOX_SEND: ${{ inputs.send_message == true && 'true' || 'false' }}
+          WHATSAPP_SANDBOX_RECIPIENT: ${{ secrets.WHATSAPP_SANDBOX_RECIPIENT }}
+          WHATSAPP_SANDBOX_TEMPLATE: ${{ vars.WHATSAPP_SANDBOX_TEMPLATE }}
+          WHATSAPP_SANDBOX_LANGUAGE: ${{ vars.WHATSAPP_SANDBOX_LANGUAGE }}

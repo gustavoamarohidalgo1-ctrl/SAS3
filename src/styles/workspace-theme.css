@@ -63,7 +63,7 @@
 }
 
 :root[data-theme="dark"] .heading-date {
-  color: #9cc4e8;
+  color: var(--sky);
   background: #16283f;
 }
 
@@ -204,7 +204,7 @@
 :root[data-theme="dark"] .large-avatar,
 :root[data-theme="dark"] .conversation-avatar,
 :root[data-theme="dark"] .metric-icon.lime {
-  color: #9cc4e8;
+  color: var(--sky);
   background: #1c2f4d;
 }
 

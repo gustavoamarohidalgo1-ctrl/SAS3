@@ -21,6 +21,7 @@ import type {
 } from "../../domain/contracts/WorkspaceGateway";
 import { CobraClaroContext, type CobraClaroStore } from "./CobraClaroContext";
 import { CobraClaroSliceProviders } from "./CobraClaroSliceProviders";
+import { PersistenceScopeProvider } from "../../shared/hooks/PersistenceScopeContext";
 import { createLocalExtendedActionProxies } from "./createLocalExtendedActionProxies";
 import { loadInvoicePage as executeLoadInvoicePage } from "../../modules/invoicing/application/loadInvoicePage";
 import { loadClientPage as executeLoadClientPage } from "../../modules/clients/application/loadClientPage";
@@ -166,8 +167,11 @@ export function LocalCobraClaroProvider({
   );
 
   return (
-    <CobraClaroContext.Provider value={store}>
-      <CobraClaroSliceProviders>{children}</CobraClaroSliceProviders>
-    </CobraClaroContext.Provider>
+    <PersistenceScopeProvider key={`demo:${user?.id ?? "anonymous"}`}
+      scope={`demo:${user?.id ?? "anonymous"}`}>
+      <CobraClaroContext.Provider value={store}>
+        <CobraClaroSliceProviders>{children}</CobraClaroSliceProviders>
+      </CobraClaroContext.Provider>
+    </PersistenceScopeProvider>
   );
 }

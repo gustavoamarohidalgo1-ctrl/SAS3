@@ -64,7 +64,7 @@ a producción.
 
 Cada candidato incluye `deployment-topology.json` dentro del manifiesto
 content-addressed. La topología declara qué dominio y equipo lógico posee cada
-evento y Edge Function, y distingue las doce unidades independientes del
+evento y Edge Function, y distingue las veintinueve unidades independientes del
 frontend y la base de datos atómicos. `npm run test:deployment-topology`
 recalcula hashes desde las fuentes para impedir promover un inventario obsoleto.
 

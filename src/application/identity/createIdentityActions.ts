@@ -8,7 +8,7 @@ import type { CobraClaroStore } from "../providers/CobraClaroContext";
 
 type IdentityActions = Pick<
   CobraClaroStore,
-  "loadMfaStatus" | "beginTotpEnrollment" | "verifyTotp"
+  "loadMfaStatus" | "beginTotpEnrollment" | "verifyTotp" | "terminateOtherSessions"
 >;
 
 export function createIdentityActions(
@@ -19,5 +19,11 @@ export function createIdentityActions(
     beginTotpEnrollment: (friendlyName) =>
       beginTotpEnrollment(gateway, friendlyName),
     verifyTotp: (factorId, code) => verifyTotp(gateway, factorId, code),
+    terminateOtherSessions: async () => {
+      if (!gateway.terminateOtherSessions) {
+        throw new Error("El proveedor de identidad no permite cerrar otras sesiones.");
+      }
+      await gateway.terminateOtherSessions();
+    },
   };
 }

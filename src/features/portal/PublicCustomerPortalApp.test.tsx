@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PublicCustomerPortalApp } from "./PublicCustomerPortalApp";
 
@@ -63,5 +63,42 @@ describe("PublicCustomerPortalApp", () => {
       "https://supabase.test/functions/v1/customer-portal/statement",
       { headers: { Authorization: "Portal session-1" } },
     );
+  });
+
+  it("solicita un plan autoritativo para las facturas seleccionadas", async () => {
+    vi.stubEnv("VITE_SUPABASE_URL", "https://supabase.test");
+    window.sessionStorage.setItem("cobraclaro:portal-session", "session-1");
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({
+        client: { name: "Cliente Portal" }, currency: "PEN", expiresAt: "2026-08-08T12:00:00Z",
+        paymentsEnabled: false, invoices: [{ id: "inv-plan", number: "F001-99",
+          issuedAt: "2026-07-01", dueAt: "2026-08-01", outstandingAmount: 600, currency: "PEN" }],
+      }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ requestId: "plan-1" }) });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<PublicCustomerPortalApp />);
+    const selector = await screen.findByRole("checkbox", { name: /Incluir factura F001-99/u });
+    fireEvent.click(selector);
+    fireEvent.click(screen.getByRole("button", { name: "Solicitar 3 cuotas" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      "https://supabase.test/functions/v1/customer-portal/plan",
+      expect.objectContaining({ method: "POST" })));
+    expect(await screen.findByText(/Solicitud recibida/u)).toBeTruthy();
+  });
+
+  it("registra satisfacción vinculada a la sesión del portal", async () => {
+    vi.stubEnv("VITE_SUPABASE_URL", "https://supabase.test");
+    window.sessionStorage.setItem("cobraclaro:portal-session", "session-1");
+    const fetchMock=vi.fn()
+      .mockResolvedValueOnce({ok:true,json:async()=>({client:{name:"Cliente"},currency:"PEN",
+        expiresAt:"2026-08-08T12:00:00Z",paymentsEnabled:false,invoices:[]})})
+      .mockResolvedValueOnce({ok:true,json:async()=>({feedbackId:"feedback-1"})});
+    vi.stubGlobal("fetch",fetchMock); vi.stubGlobal("crypto",{randomUUID:()=>"feedback-command"});
+    render(<PublicCustomerPortalApp />);
+    fireEvent.click(await screen.findByRole("button",{name:"5 de 5"}));
+    fireEvent.click(screen.getByRole("button",{name:"Enviar opinión"}));
+    await waitFor(()=>expect(fetchMock).toHaveBeenLastCalledWith(
+      "https://supabase.test/functions/v1/customer-portal/feedback",expect.objectContaining({method:"POST"})));
+    expect(await screen.findByText(/opinión quedó registrada/u)).toBeTruthy();
   });
 });

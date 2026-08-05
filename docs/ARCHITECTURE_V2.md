@@ -1,5 +1,10 @@
 # Arquitectura objetivo
 
+> **Estado**: decisión de capas vigente. Define la dirección de dependencias,
+> la persistencia dual (local/Supabase) y la modularización de interfaz que
+> rigen hoy. El documento vivo canónico del estado general es
+> [ARCHITECTURE.md](ARCHITECTURE.md).
+
 Esta estructura prepara CobraClaro para crecer desde un piloto local hasta una
 plataforma regional sin acoplar el producto a un proveedor específico.
 

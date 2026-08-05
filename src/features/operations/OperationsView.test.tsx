@@ -52,6 +52,8 @@ function renderOperations() {
 describe("OperationsView", () => {
   it("renderiza la agenda operativa con las tareas de la semilla demo", () => {
     renderOperations();
+    expect(screen.getByRole("heading", { name: "Un solo lugar para decidir el día" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Calendario financiero" })).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: /acciones pendientes/ }),
     ).toBeTruthy();

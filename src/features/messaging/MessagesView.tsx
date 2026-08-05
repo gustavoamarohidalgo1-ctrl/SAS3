@@ -1,18 +1,29 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Clock3, Send } from "lucide-react";
 import {
   useCobraClaroOperations,
   useCobraClaroPortfolio,
 } from "../../application/providers/CobraClaroSlices";
+import { scopedStorageKey, usePersistenceScope } from "../../shared/hooks/PersistenceScopeContext";
 
 export function MessagesView() {
+  const draftKey = scopedStorageKey(
+    "cobraclaro:message-template-draft",
+    usePersistenceScope(),
+  );
   const { clients, invoices } = useCobraClaroPortfolio();
   const { messageEvents, messageTemplates, whatsappConnected,
     sendWhatsappMessage } = useCobraClaroOperations();
   const [clientId, setClientId] = useState(clients[0]?.id ?? "");
-  const [template, setTemplate] = useState("");
+  const [template, setTemplate] = useState(() =>
+    window.localStorage?.getItem(draftKey) ?? "",
+  );
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  useEffect(() => {
+    try { if (template) window.localStorage?.setItem(draftKey, template); }
+    catch { /* El borrador local es opcional. */ }
+  }, [draftKey, template]);
   const conversations = useMemo(
     () =>
       clients
@@ -44,27 +55,29 @@ export function MessagesView() {
             <h2>Conversaciones</h2>
           </div>
         </div>
-        {conversations.map(({ client, events: clientEvents }) => (
-          <button
-            className={`conversation ${client.id === clientId ? "selected" : ""}`}
-            key={client.id}
-            onClick={() => setClientId(client.id)}
-          >
-            <span className="conversation-avatar">{client.name.slice(0, 2)}</span>
-            <span>
-              <strong>{client.name}</strong>
-              <small>
-                {clientEvents[0]?.body ??
-                  clientEvents[0]?.templateName ??
-                  "Sin mensajes"}
-              </small>
-            </span>
-            <time>{clientEvents[0]?.status ?? ""}</time>
-          </button>
-        ))}
-        {!conversations.length && (
-          <p className="advanced-empty">Aún no existen conversaciones reales.</p>
-        )}
+        <div className="conversation-items">
+          {conversations.map(({ client, events: clientEvents }) => (
+            <button
+              className={`conversation ${client.id === clientId ? "selected" : ""}`}
+              key={client.id}
+              onClick={() => setClientId(client.id)}
+            >
+              <span className="conversation-avatar">{client.name.slice(0, 2)}</span>
+              <span>
+                <strong>{client.name}</strong>
+                <small>
+                  {clientEvents[0]?.body ??
+                    clientEvents[0]?.templateName ??
+                    "Sin mensajes"}
+                </small>
+              </span>
+              <time>{clientEvents[0]?.status ?? ""}</time>
+            </button>
+          ))}
+          {!conversations.length && (
+            <p className="advanced-empty">Aún no existen conversaciones reales.</p>
+          )}
+        </div>
       </div>
       <div className="chat-window">
         <div className="chat-header">
@@ -112,7 +125,11 @@ export function MessagesView() {
             setBusy(true);
             setStatus("");
             void sendWhatsappMessage(selected.id, invoice?.id, template)
-              .then(() => setStatus("Mensaje encolado correctamente."))
+              .then(() => {
+                setStatus("Mensaje encolado correctamente.");
+                window.localStorage?.removeItem(draftKey);
+                setTemplate("");
+              })
               .catch((cause) =>
                 setStatus(
                   cause instanceof Error

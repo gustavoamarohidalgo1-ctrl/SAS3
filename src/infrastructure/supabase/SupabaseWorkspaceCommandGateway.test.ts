@@ -6,8 +6,11 @@ describe("SupabaseWorkspaceCommandGateway", () => {
   it("envía cada mutación al RPC autoritativo correspondiente", async () => {
     const rpc = vi.fn((name: string) =>
       Promise.resolve({
-        data:
-          name === "record_credit_evaluation"
+        data: name === "financial_approval_queue" || name === "collection_rule_version_queue"
+          ? []
+          : name === "detect_payment_reconciliation_exceptions"
+            ? { detected: 2 }
+          : name === "record_credit_evaluation"
             ? {
                 evaluationId: "evaluation-1",
                 clientId: "client-1",
@@ -52,6 +55,14 @@ describe("SupabaseWorkspaceCommandGateway", () => {
       amount: 200,
       currency: "PEN",
       method: "transfer",
+    });
+    await gateway.registerBulkPayment({
+      commandId: "bulk-payment-command",
+      payments: [{
+        invoiceId: "invoice-1", amount: 300, currency: "PEN",
+      }],
+      method: "transfer",
+      reference: "LOTE-1",
     });
     await gateway.registerPromise({
       commandId: "promise-command",
@@ -147,10 +158,66 @@ describe("SupabaseWorkspaceCommandGateway", () => {
     );
     await expect(gateway.downloadSecureDocument("document-1"))
       .resolves.toMatchObject({ fileName: "document.pdf" });
+    await expect(gateway.loadFinancialApprovalQueue()).resolves.toEqual([]);
+    await gateway.requestFinancialApproval!({ operation: "bulk_payment", payload: {},
+      amount: 200, currency: "PEN", rationale: "Revisión financiera completa",
+      commandId: "approval-command" });
+    await gateway.decideFinancialApproval!("approval-1", "approve", "Aprobación revisada");
+    await gateway.requestPaymentRefund!("payment-1", 25, "Cobro duplicado confirmado");
+    await gateway.submitCollectionRuleVersion!({ ruleId: "rule-1", configuration: {} });
+    await expect(gateway.loadCollectionRuleVersionQueue()).resolves.toEqual([]);
+    await gateway.decideCollectionRuleVersion!("version-1", "publish", "Versión validada");
+    await expect(gateway.detectPaymentReconciliationExceptions!()).resolves.toBe(2);
+    await gateway.loadFinancialOperationsConsole!();
+    await gateway.closeAccountingPeriod!("period-1", "Cierre contable revisado");
+    await gateway.reconcilePaymentSettlement!("settlement-1");
+    await gateway.requestFinancialExport!("period-1", "download");
+    await gateway.requestFinancialEvidenceExport!("period-1");
+    await gateway.explainFinancialBlock!("export", 100, "PEN");
+    await gateway.requestFinancialArchive!("2026-01-01T00:00:00Z",
+      "2026-02-01T00:00:00Z", "Investigación financiera autorizada");
+    await gateway.loadOperationalImprovementConsole!();
+    await gateway.saveWorkspaceView!("Prioridades", "operations", { priority: "high" }, true);
+    await gateway.createOperationalWorkItem!("manual", "manual-1", "Revisar excepción",
+      "Detalle operativo", "high", "2026-08-04T00:00:00Z");
+    await gateway.completeOperationalWorkItem!("work-1", "Resultado verificado", 1);
+    await gateway.requestCollectionStrategyBacktest!("Estrategia", { segment: "overdue" },
+      "2026-01-01", "2026-07-31");
+    await gateway.createCollectionStrategyExperiment!({ name: "Experimento", hypothesis: "Mejora la recuperación temprana",
+      variants: [{ key: "a", label: "Control", treatment: "actual" },
+        { key: "b", label: "Tratamiento", treatment: "temprano" }], metric: "recovered_amount",
+      allocationPercent: 10, startsAt: "2026-08-01T00:00:00Z", endsAt: "2026-09-01T00:00:00Z" });
+    await gateway.registerTrustedDevice!("a".repeat(64), "provider-reference", "Laptop");
+    await gateway.requestJustInTimeAccess!("incidents.manage", "Incidencia crítica validada", 30);
+    await gateway.submitIntegrationApproval!("ERP", "erp", "sandbox", ["reports:receive"]);
+    await gateway.configureRetentionPolicy!({ clients: 2555, messages: 730, audit: 2555, financial: 3650 },
+      "Obligaciones contractuales y tributarias");
+    await gateway.scheduleOperationalReport!("Semanal", "collections", "weekly", "download");
+    await gateway.configureFeatureFlagLifecycle!("candidate", "Recuperación incremental",
+      "2026-09-01T00:00:00Z");
+    await gateway.configureNotificationPreferences!(["in_app"], ["overdue_invoice"],
+      "20:00", "08:00", "America/Lima");
+    await gateway.registerPushSubscriptionReference!("push-reference", "b".repeat(64), "Navegador");
+    await gateway.configureFiscalCalendar!("Fiscal", 1, 10);
+    await gateway.renewPresenceLease!("operations", "invoice", "invoice-1");
+    await gateway.loadEnterpriseEvolutionConsole!();
+    await gateway.configureEnterpriseCapability!("metric", { key: "recovery" });
+    await gateway.requestEnterpriseOperation!("synthetic_journey", { journeyKey: "reconciliation" }, "enterprise-command");
+    await gateway.transitionBulkOperation!("bulk-1", "submit");
+    await gateway.decideEnterpriseRequest!("protected_export", "export-1", "approve");
+    await gateway.loadStrategicExpansionConsole!();
+    await gateway.configureStrategicCapability!("case", { title: "Caso" });
+    await gateway.requestStrategicOperation!("policy_simulation", { policyType: "collection" }, "strategic-command");
+    await gateway.decideStrategicRequest!("financial", "strategy-1", "approve");
+    await gateway.loadNextEvolutionConsole!();
+    await gateway.configureNextEvolution!("activation", { capabilityKey: "voice" });
+    await gateway.requestNextEvolution!("forecast", { name: "Liquidity" }, "next-command");
+    await gateway.decideNextEvolution!("forecast", "forecast-1", "approve");
 
     expect(rpc.mock.calls.map(([name]) => name)).toEqual([
       "create_invoice",
       "register_payment",
+      "register_bulk_payment",
       "register_payment_promise",
       "record_credit_evaluation",
       "import_invoices",
@@ -164,12 +231,62 @@ describe("SupabaseWorkspaceCommandGateway", () => {
       "set_workspace_notification_state",
       "cancel_portfolio_import",
       "request_secure_document",
+      "financial_approval_queue",
+      "request_financial_approval",
+      "decide_financial_approval",
+      "request_payment_refund",
+      "submit_collection_rule_version",
+      "collection_rule_version_queue",
+      "decide_collection_rule_version",
+      "detect_payment_reconciliation_exceptions",
+      "financial_operations_console",
+      "close_accounting_period",
+      "reconcile_payment_settlement",
+      "request_financial_export",
+      "request_financial_evidence_export",
+      "explain_financial_block",
+      "request_financial_archive",
+      "operational_improvement_console",
+      "save_workspace_view",
+      "create_operational_work_item",
+      "complete_operational_work_item",
+      "request_collection_strategy_backtest",
+      "create_collection_strategy_experiment",
+      "register_trusted_device",
+      "request_just_in_time_access",
+      "submit_integration_approval",
+      "configure_retention_policy",
+      "schedule_operational_report",
+      "configure_feature_flag_lifecycle",
+      "configure_notification_preferences",
+      "register_push_subscription_reference",
+      "configure_fiscal_calendar",
+      "renew_presence_lease",
+      "enterprise_evolution_console",
+      "configure_enterprise_capability",
+      "request_enterprise_operation",
+      "transition_bulk_operation",
+      "decide_enterprise_request",
+      "strategic_expansion_console",
+      "configure_strategic_capability",
+      "request_strategic_operation",
+      "decide_strategic_request",
+      "next_evolution_console",
+      "configure_next_evolution",
+      "request_next_evolution",
+      "decide_next_evolution",
     ]);
     expect(rpc).toHaveBeenCalledWith("record_credit_evaluation", {
       client_id: "client-1",
       requested_amount: 1000,
       currency: "PEN",
       idempotency_key: "evaluation-command",
+    });
+    expect(rpc).toHaveBeenCalledWith("register_bulk_payment", {
+      payment_items: [{ invoiceId: "invoice-1", amount: 300, currency: "PEN" }],
+      method: "transfer",
+      reference: "LOTE-1",
+      idempotency_key: "bulk-payment-command",
     });
     expect(rpc).toHaveBeenCalledWith("import_invoices", {
       invoices: [

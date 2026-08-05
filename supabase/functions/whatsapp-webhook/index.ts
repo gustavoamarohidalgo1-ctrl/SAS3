@@ -5,6 +5,11 @@ import { normalizeMetaWebhook } from "../../../shared/messaging-normalization.ts
 import { validHmacSha256Signature } from "../_shared/require-auth.ts";
 import { supabaseSecretKey } from "../_shared/supabase-keys.ts";
 
+// Los payloads reales de Meta son de pocos KB; 1 MiB es un techo holgado
+// para evitar que cuerpos arbitrariamente grandes se carguen en memoria
+// antes de verificar la firma.
+const MAX_WEBHOOK_BODY_BYTES = 1_048_576;
+
 async function validMetaSignature(request: Request, body: string) {
   return validHmacSha256Signature(
     request.headers.get("x-hub-signature-256"),
@@ -24,7 +29,13 @@ Deno.serve(async (request) => {
     });
   }
 
+  if (Number(request.headers.get("content-length") ?? "0") > MAX_WEBHOOK_BODY_BYTES) {
+    return Response.json({ error: "El cuerpo excede el límite." }, { status: 413 });
+  }
   const rawBody = await request.text();
+  if (rawBody.length > MAX_WEBHOOK_BODY_BYTES) {
+    return Response.json({ error: "El cuerpo excede el límite." }, { status: 413 });
+  }
   if (!(await validMetaSignature(request, rawBody))) {
     return Response.json({ error: "Firma inválida." }, { status: 401 });
   }

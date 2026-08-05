@@ -1,5 +1,16 @@
 # Arquitectura inicial
 
+## Estado de este documento
+
+Este es el documento vivo canónico de la arquitectura de CobraClaro: describe
+el estado implementado y las fronteras vigentes, y se actualiza con cada
+cambio relevante. Los otros dos documentos tienen roles complementarios:
+
+- [ARCHITECTURE_V2.md](ARCHITECTURE_V2.md): decisión de capas vigente
+  (dirección de dependencias, persistencia dual y modularización de interfaz).
+- [ARCHITECTURE_2031.md](ARCHITECTURE_2031.md): visión de evolución y SLO
+  objetivo a 2031; sus valores son metas, no afirmaciones del estado actual.
+
 ## Decisión
 
 El frontend usa React, TypeScript y Vite. El modo piloto utiliza un repositorio
@@ -184,3 +195,10 @@ Las Edge Functions pueden desplegarse, pero no deben activarse hasta disponer
 de un número de WhatsApp Business aprobado, plantillas autorizadas, webhook
 registrado y credenciales de un PSE/OSE. La ausencia de esas credenciales
 produce una respuesta controlada y no simula una integración exitosa.
+
+La operación financiera productiva sigue el mismo límite: liquidaciones,
+periodos, políticas y circuit breaker son autoritativos en PostgreSQL; firma de
+evidencia, KMS/BYOK, tokenización y conectores ERP son fronteras externas HTTPS
+que fallan cerrado. El diseño y runbook completos están en
+[`FINANCIAL_PRODUCTION_OPERATIONS.md`](FINANCIAL_PRODUCTION_OPERATIONS.md) y la
+decisión en el ADR 0067.

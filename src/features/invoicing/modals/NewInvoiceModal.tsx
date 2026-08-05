@@ -10,6 +10,7 @@ import type {
   CurrencyCode,
   Invoice,
 } from "../../../domain/models";
+import { useInvoiceDraftForm } from "./useInvoiceDraftForm";
 
 export type NewInvoiceInput = Omit<
   Invoice,
@@ -29,17 +30,11 @@ export function NewInvoiceModal({
   onClose: () => void;
   onCreate: (invoice: NewInvoiceInput) => Promise<void>;
 }) {
-  const [form, setForm] = useState({
-    number: "",
-    clientId: clients[0]?.id ?? "",
-    dueAt: "2026-08-27",
-    amount: "",
-  });
+  const { form, setForm, completedFields, clearDraft } = useInvoiceDraftForm(clients);
   const [clientSearch, setClientSearch] = useState("");
   const [clientChoices, setClientChoices] = useState(clients.slice(0, 24));
   const [clientLoading, setClientLoading] = useState(false);
   const [clientError, setClientError] = useState("");
-
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setClientLoading(true);
@@ -69,7 +64,7 @@ export function NewInvoiceModal({
         .finally(() => setClientLoading(false));
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [clientSearch, loadClientPage]);
+  }, [clientSearch, loadClientPage, setForm]);
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
@@ -85,6 +80,7 @@ export function NewInvoiceModal({
             amount: Number(form.amount),
             currency,
           });
+          clearDraft();
         }}
       >
         <div className="modal-header">
@@ -100,6 +96,10 @@ export function NewInvoiceModal({
           >
             <X size={20} />
           </button>
+        </div>
+        <div className="form-progress" aria-label={`${completedFields} de 4 campos principales completados`}>
+          <span style={{ width: `${completedFields * 25}%` }} />
+          <small>{completedFields < 4 ? "Completa los datos principales" : "Lista para guardar"}</small>
         </div>
         <label>
           Número de factura
