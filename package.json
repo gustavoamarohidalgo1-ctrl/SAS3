@@ -125,10 +125,10 @@
     "start": "vite --host 0.0.0.0"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.111.0",
+    "@supabase/supabase-js": "^2.116.0",
     "lucide-react": "^0.468.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "web-vitals": "^5.3.0"
   },
   "devDependencies": {
@@ -139,8 +139,8 @@
     "@testing-library/user-event": "^14.6.1",
     "@types/node": "^24.10.1",
     "@types/pg": "^8.20.0",
-    "@types/react": "^19.2.2",
-    "@types/react-dom": "^19.2.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "^4.1.10",
     "eslint": "^10.8.0",
